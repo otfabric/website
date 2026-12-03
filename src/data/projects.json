@@ -51,7 +51,7 @@
 		],
 		"status": "available",
 		"install": "go get github.com/otfabric/go-opcua",
-		"description": "OPC UA client and server over TCP, WebSockets and HTTPS, in UA Binary and UA JSON: RSA and ECC security, subscriptions, alarms and conditions, data and event history, GDS certificate management and PubSub.",
+		"description": "OPC UA client, server, PubSub and OPC UA FX in one pure Go library: TCP, WebSockets and HTTPS in UA Binary and UA JSON, RSA and ECC security, alarms and conditions, history with aggregates, roles, files and GDS certificate management.",
 		"icon": "go-opcua"
 	},
 	{
@@ -496,7 +496,7 @@
 			"opc-ua"
 		],
 		"status": "available",
-		"description": "Discover, browse, read, write, call methods, monitor, handle alarms, manage certificates, read and edit history, work with OPC UA PubSub, and run a test server.",
+		"description": "Discover, browse, read, write, call methods, monitor, handle alarms, manage certificates, roles and files, read and edit history, work with OPC UA PubSub and OPC UA FX, and run a test server.",
 		"icon": "go-opcua",
 		"commands": [
 			{
@@ -521,7 +521,7 @@
 			},
 			{
 				"note": "No server at hand: a test server with a demo address space",
-				"run": "opcuactl serve"
+				"run": "opcuactl serve --insecure-no-security"
 			}
 		],
 		"formatEnv": "OPCUACTL_FORMAT"

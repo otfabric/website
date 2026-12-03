@@ -10,7 +10,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 OPC UA PubSub (IEC 62541-14, "Part 14") sends data from publishers to any number of subscribers without sessions. A publisher samples a set of values at a fixed interval and sends it as a message over UDP, raw Ethernet or a message broker; subscribers take the messages they are interested in from what arrives. It complements client/server: PubSub fans data out to many receivers, and into IT and cloud systems through MQTT or AMQP, while client/server stays the way to browse, write, call methods and configure.
 
-[go-opcua](/projects/go-opcua/) implements both sides, standalone or inside its server, and [opcuactl](/projects/opcuactl/) has a `pubsub` command group to listen, publish, discover and configure from a terminal. This page describes go-opcua v1.31.0 and opcuactl v0.14.0.
+[go-opcua](/projects/go-opcua/) implements both sides, standalone or inside its server, and [opcuactl](/projects/opcuactl/) has a `pubsub` command group to listen, publish, discover and configure from a terminal. This page describes go-opcua v1.49.1 and opcuactl v0.29.0.
 
 ## The model
 
@@ -39,7 +39,7 @@ A DataSetMessage is a **key frame** with every field, a **delta frame** with onl
 |---|---|---|
 | UDP | `opc.udp://host:port` | Unicast and multicast |
 | Ethernet | `opc.eth://MAC[:VID[.PCP]]` | UADP in Ethernet II frames (EtherType 0xB62C), VLAN tags; Linux, macOS and FreeBSD, with raw socket privileges. No time-scheduled (TSN) sending |
-| MQTT | `mqtt://`, `mqtts://` | MQTT 3.1.1 and 5.0, QoS 0 to 2; on 5.0 the content type and UAMessageType of each message, and gzip compressed JSON |
+| MQTT | `mqtt://`, `mqtts://` | MQTT 3.1.1 and 5.0, QoS 0 to 2; on 5.0 the content type and UAMessageType of each message, and gzip compressed JSON. A group or reader whose RequestedDeliveryGuarantee needs a higher QoS than the broker grants goes to Error instead of running with less |
 | AMQP 1.0 | `amqp://`, `amqps://` | Its own AMQP 1.0 client: SASL, TLS, flow control and reconnection; tested through RabbitMQ 4 and ActiveMQ Artemis. Not over WebSockets |
 
 On a broker, topics (MQTT) or addresses (AMQP) are the QueueName of a writer or reader, and publishers can send their DataSetMetaData to a metadata queue so subscribers that start later find it.
@@ -114,17 +114,29 @@ UADP messages are secured per WriterGroup: Sign or SignAndEncrypt with PubSub-Ae
 | Security Key Service (SKS) | A server hands out the current and future keys of a SecurityGroup with GetSecurityKeys, over a SignAndEncrypt session and, by default, not to anonymous users |
 | SKS pull client | Fetches the keys from a remote SKS and refreshes them before they rotate |
 
-A go-opcua server becomes an SKS with `EnableSecurityKeyService` and accepts pushed keys with `EnableSecurityKeyPush`. A secured writer group sends nothing until it has keys; a reader refuses messages with unknown tokens, bad signatures or weaker security than its group requires.
+A go-opcua server becomes an SKS with `EnableSecurityKeyService` and accepts pushed keys with `EnableSecurityKeyPush`. A secured writer group sends nothing until it has keys; a reader refuses messages with unknown tokens, bad signatures, a MessageNonce sequence number that is not newer than the last one, or weaker security than its group requires.
+
+The SKS also has the push model of Part 14 §8.6: `security.KeyPusher` pushes the keys of SecurityGroups with SetSecurityKeys to push targets over SignAndEncrypt, at every key change and again after a failure. Administrators manage SecurityGroups and their folders at run time (AddSecurityGroup, RemoveSecurityGroup, AddSecurityGroupFolder), and InvalidateKeys and ForceKeyRotation end a compromised key. The keys and groups of the SKS survive a restart with `pubsub/sksstore`.
 
 <Aside type="caution" title="JSON has no message security">
 JSON NetworkMessages are never signed or encrypted by PubSub. Over a broker, protect them with TLS (`mqtts://`, `amqps://`) and the broker's access control.
 </Aside>
 
+## Configuration, roles and persistence
+
+A server's PubSub configuration can be changed by Method calls or replaced as a whole through the PubSubConfiguration file (CloseAndUpdate), which carries connections, groups, writers, readers, SecurityGroups and push targets in one operation. `pubsub.Validate` checks a configuration before it is applied, and `WithPubSubStore` writes every change in one atomic write and restores it when the server starts, as Part 14 §9.1.2 asks.
+
+<Aside type="caution" title="Roles and encrypted channels">
+Since go-opcua v1.43.0 the configuration Methods and the SKS Methods follow the RolePermissions of Part 14: a client needs ConfigureAdmin to change the configuration and SecurityKeyServerAdmin, SecurityKeyServerPush or SecurityKeyServerAccess for the SKS. Since v1.45.0 the PubSubConfiguration file and any configuration with an inline credential, such as a broker password, need an encrypted channel. Give your configuration tools these roles and connect them with SignAndEncrypt.
+</Aside>
+
+**Datagram QoS.** The runtime validates the QosCategory and DatagramQos of groups, readers and connections and refuses what it cannot provide. Without a PriorityMappingTable (OPC 10000-22) that is every QosCategory: datagram delivery is best effort only.
+
 ## Chunks, discovery and Actions
 
 - **Chunks.** A UADP message larger than the transport allows is split into chunks, each secured on its own, and reassembled by the subscriber within strict limits on size, count, pending bytes and time.
-- **Discovery.** On UDP and Ethernet, subscribers probe for the DataSetMetaData and writer configuration they lack, and publishers answer and announce. go-opcua follows the layout of the OPC Foundation .NET stack where the specification is ambiguous; open62541 1.5.9 neither sends nor answers these messages.
-- **Actions.** PubSub Actions (Part 14 1.05) are request and response over PubSub: a Requestor sends an ActionRequest and a Responder runs the Action and answers. go-opcua's Responder runs Go handlers or the Methods of its server; Actions work over UDP, MQTT and AMQP, with UADP (secured) or JSON.
+- **Discovery.** On UDP and Ethernet, subscribers probe for the DataSetMetaData and writer configuration they lack, and publishers answer and announce. go-opcua follows the layout of the OPC Foundation .NET stack where the specification is ambiguous; open62541 neither sends nor answers these messages.
+- **Actions.** PubSub Actions (Part 14 1.05) are request and response over PubSub: a Requestor sends an ActionRequest and a Responder runs the Action and answers. go-opcua's Responder runs Go handlers or the Methods of its server; Actions work over UDP, MQTT and AMQP, with UADP (secured) or JSON. Over a broker a Responder answers only at the `action-response` topic of its request queue, unless `pubsub.WithActionResponseTopics` names more.
 - **Diagnostics.** Every connection, group, writer and reader has the Part 14 diagnostics object with its counters (sent and received messages, decryption errors, state changes) and live values.
 
 ## PubSub from the command line
@@ -152,10 +164,18 @@ opcuactl pubsub discover --url opc.udp://224.0.0.22:4840
 # The PubSub configuration of a server, and a new connection on it (a local test server without message security)
 export OPCUACTL_INSECURE_NO_SECURITY=true
 opcuactl pubsub config show -e opc.tcp://localhost:4840
-opcuactl pubsub config add-connection -e opc.tcp://localhost:4840 --name Diag --url opc.udp://224.0.0.22:4840 --publisher-id 2234
+opcuactl pubsub config add-connection -e opc.tcp://localhost:4840 --name Diag --url opc.udp://224.0.0.22:4840 --publisher-id 2234 --yes
+
+# Check a configuration file without a server, compare it with one, then apply it all or nothing
+SEC=(-e opc.tcp://plc:4840 --security-policy Basic256Sha256 --security-mode SignAndEncrypt
+     --cert client.pem --key client.key --trusted-cert plc.pem
+     --auth username --username configadmin --password-file configadmin.txt)
+opcuactl pubsub config import pubsub.json --validate
+opcuactl pubsub config import pubsub.json "${SEC[@]}" --mode update --dry-run
+opcuactl pubsub config import pubsub.json "${SEC[@]}" --mode update --yes
 ```
 
-A session to a server over `opc.tcp` (`-e`, for `--metadata-node`, `config` and the SKS) takes the usual security flags; without message security it needs `--insecure-no-security`. `--security-group` with a session to the SKS decrypts secured groups, `pubsub sks get-keys` fetches keys, `pubsub decode` decodes captured messages, `pubsub call` and `pubsub respond` exercise Actions, and `--diagnostics` prints the Part 14 counters. The [opcuactl page](/docs/protocols/opc-ua/cli/#pubsub) and the opcuactl README list every flag.
+A session to a server over `opc.tcp` (`-e`, for `--metadata-node`, `config` and the SKS) takes the usual security flags; without message security it needs `--insecure-no-security`. `--security-group` with a session to the SKS decrypts secured groups, `pubsub sks get-keys` fetches keys, `pubsub sks groups`, `add-group`, `invalidate-keys`, `force-rotation` and `set-keys` manage the SKS, `pubsub decode` decodes captured messages, `pubsub call` and `pubsub respond` exercise Actions, and `--diagnostics` prints the Part 14 counters. The [opcuactl page](/docs/protocols/opc-ua/cli/#pubsub) and the opcuactl README list every flag.
 
 <Aside type="caution" title="Publishing reaches real subscribers">
 A test publisher on a production multicast group or broker topic feeds whatever listens there. Use your own group, PublisherId and topic for tests.
@@ -163,4 +183,4 @@ A test publisher on a production multicast group or broker topic feeds whatever 
 
 ## Interoperability
 
-go-opcua's PubSub is interop-tested in both directions against open62541 v1.5.9 (UDP unicast and multicast, Ethernet, MQTT through Mosquitto, the SKS and the PublishSubscribe methods) and the Opc.Ua.PubSub runtime of UA-.NETStandard 2.0.1 (UDP, MQTT, message security, chunks, UADP discovery), using the PubSub support of the [opcua-interop](/projects/opcua-interop/) images. AMQP is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis, because no reference stack in the suite has AMQP. Eclipse Milo, async-opcua and opcua-asyncio have no PubSub in the suite, and PubSub is a commercial add-on for node-opcua. Details are on the [testing page](/docs/protocols/opc-ua/testing/).
+go-opcua's PubSub is interop-tested in both directions against open62541 v1.5.10 (UDP unicast and multicast, Ethernet, MQTT through Mosquitto, the SKS and the PublishSubscribe methods) and the Opc.Ua.PubSub runtime of UA-.NETStandard 2.0.2 (UDP, MQTT, message security, chunks, UADP discovery, the state of readers), using the PubSub support of the [opcua-interop](/projects/opcua-interop/) images. AMQP is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis, because no reference stack in the suite has AMQP. Eclipse Milo, async-opcua and opcua-asyncio have no PubSub in the suite, and PubSub is a commercial add-on for node-opcua. Details are on the [testing page](/docs/protocols/opc-ua/testing/).

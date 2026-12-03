@@ -2,7 +2,7 @@
 kind: protocol
 name: "OPC UA"
 standard: "IEC 62541"
-summary: "The interoperability standard of industrial automation: a browsable address space, built-in security, and PubSub for data that fans out."
+summary: "The interoperability standard of industrial automation: a browsable address space, built-in security, PubSub for data that fans out, and OPC UA FX to connect devices."
 order: 2
 facts:
   - { label: 'Transport', value: 'UA-TCP, WebSockets, HTTPS' }
@@ -10,7 +10,8 @@ facts:
   - { label: 'Default port', value: '4840' }
   - { label: 'Library', value: 'go-opcua' }
   - { label: 'CLI', value: 'opcuactl' }
-  - { label: 'Interop', value: 'opcua-interop v0.19.0' }
+  - { label: 'Field exchange', value: 'OPC UA FX (Part 81)' }
+  - { label: 'Interop', value: 'opcua-interop v0.23.1' }
 icon: go-opcua
 docs: /docs/protocols/opc-ua/
 ---
@@ -19,7 +20,7 @@ import Callout from '../../components/Callout.astro';
 
 
 
-OPC Unified Architecture (OPC UA) is the interoperability standard of industrial automation. A server exposes an **address space**: a graph of nodes (objects, variables, methods) identified by NodeIds. Clients browse that graph, read and write values, call methods, and subscribe to data changes, events and alarms, over secure channels with X.509 certificates. **PubSub** (Part 14) adds a second model without sessions: publishers send DataSets over UDP, Ethernet or an MQTT or AMQP broker to any number of subscribers.
+OPC Unified Architecture (OPC UA) is the interoperability standard of industrial automation. A server exposes an **address space**: a graph of nodes (objects, variables, methods) identified by NodeIds. Clients browse that graph, read and write values, call methods, and subscribe to data changes, events and alarms, over secure channels with X.509 certificates. **PubSub** (Part 14) adds a second model without sessions: publishers send DataSets over UDP, Ethernet or an MQTT or AMQP broker to any number of subscribers. **OPC UA FX** (Part 81) builds on both to connect controllers and devices with each other: an engineering tool or a ConnectionManager configures connections between their FunctionalEntities, and the data flows over PubSub.
 
 ## Where you meet it
 
@@ -35,8 +36,11 @@ OPC Unified Architecture (OPC UA) is the interoperability standard of industrial
 Install `opcuactl` with `curl -fsSL https://get.otfabric.io/opcuactl | sh`, or on Windows `irm https://get.otfabric.io/opcuactl.ps1 | iex` ([all install options](/docs/install/)). No server at hand? `opcuactl serve` starts one with a demo address space (changing values, a writable level with an alarm, a method and history), so every command below works against `opc.tcp://localhost:4840`:
 
 ```sh
-# A test server, in a second terminal
-opcuactl serve
+# A test server with a None endpoint for the lab, in a second terminal
+opcuactl serve --insecure-no-security
+
+# Allow the client commands below to use it without message security
+export OPCUACTL_INSECURE_NO_SECURITY=true
 
 # List endpoints and their security configurations
 opcuactl discover endpoints -e opc.tcp://localhost:4840
@@ -90,7 +94,8 @@ import (
 func main() {
 	ctx := context.Background()
 
-	c, err := opcua.NewClient("opc.tcp://localhost:4840")
+	// opcuactl serve offers a None endpoint with --insecure-no-security
+	c, err := opcua.NewClient("opc.tcp://localhost:4840", opcua.InsecureNoSecurity())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -112,13 +117,15 @@ func main() {
 
 | | |
 |---|---|
-| Roles | Client and server; PubSub publisher and subscriber, standalone or inside the server |
+| Roles | Client and server; PubSub publisher and subscriber, standalone or inside the server; OPC UA FX AutomationComponent and ConnectionManager |
 | Transport | UA-TCP (`opc.tcp://`) with reverse connect, WebSockets (`opc.wss://`) and HTTPS (`opc.https://`) with OPC UA Binary, and the UA JSON mappings of WebSockets and HTTPS (`wss-uajson`, `https-uajson`) |
 | PubSub | UADP and JSON over UDP (unicast and multicast), raw Ethernet, MQTT 3.1.1 and 5.0, and AMQP 1.0; message security with a Security Key Service; chunks, discovery and Actions |
 | Security | None, Sign and SignAndEncrypt; RSA policies from Basic128Rsa15 to Aes256Sha256RsaPss, and every ECC policy: nistP256, nistP384, brainpoolP256r1, brainpoolP384r1, curve25519 and curve448, plus the AES-GCM and ChaCha20-Poly1305 variants |
 | Services | Every client/server service set: discovery, attribute, view, method, query, node management, subscriptions and monitored items, history read and update of values and events |
-| Beyond the services | Alarms and Conditions (Part 9, with the 1.05 methods), server diagnostics, GDS certificate management by the push and pull models (Part 12), a Local Discovery Server with mDNS, NodeSet2 import |
-| Not implemented | Time-scheduled (TSN) Ethernet for PubSub |
+| Beyond the services | Alarms and Conditions (Part 9, with the 1.05 methods), every standard aggregate (Part 13), roles and permissions (Part 18), files (Part 20), GDS certificate management by the push and pull models (Part 12), a Local Discovery Server with mDNS, NodeSet2 import, persistence of certificates, PubSub configuration and roles |
+| OPC UA FX | The Part 81 information model, EstablishConnections and CloseConnections with ControlGroups and persistent endpoints, and a ConnectionManager with ConnectionConfigurationSets (tested Go to Go) |
+| Profiles | Every mandatory ConformanceUnit of the Micro Embedded Device 2025 Server Profile and the Standard UA Client 2025 Profile is evidenced; not OPC Foundation certified |
+| Not implemented | Time-scheduled (TSN) Ethernet and datagram QoS delivery for PubSub, the OpenAPI mapping of UA JSON |
 | Go version | 1.26 or later |
 
 <Callout type="caution">
@@ -127,4 +134,4 @@ func main() {
 
 ## Interoperability
 
-[opcua-interop](https://github.com/otfabric/opcua-interop) runs go-opcua in every applicable client and server direction against six independent stacks: open62541 (C), Eclipse Milo (Java), async-opcua (Rust), the OPC Foundation's UA-.NETStandard (C#), node-opcua (TypeScript) and opcua-asyncio (Python). Every peer client also manages the go-opcua server's certificates (push model) and pulls from its Global Discovery Server, and reads, pages, filters and edits its event history. PubSub is tested against open62541 and UA-.NETStandard, and UA JSON over WebSockets and HTTPS against UA-.NETStandard, the only peer that has it. opcua-interop also publishes go-opcua as an image for others to test against. The [testing page](/docs/protocols/opc-ua/testing/) has the evidence and what is still open.
+[opcua-interop](https://github.com/otfabric/opcua-interop) runs go-opcua in every applicable client and server direction against six independent stacks: open62541 (C), Eclipse Milo (Java), async-opcua (Rust), the OPC Foundation's UA-.NETStandard (C#), node-opcua (TypeScript) and opcua-asyncio (Python). Every peer client also manages the go-opcua server's certificates (push model) and pulls from its Global Discovery Server, and reads, pages, filters and edits its event history. PubSub is tested against open62541 and UA-.NETStandard, and UA JSON over WebSockets and HTTPS against UA-.NETStandard, the only peer that has it. OPC UA FX is tested Go to Go, since no reference stack implements it yet. opcua-interop also publishes go-opcua as an image for others to test against. The [testing page](/docs/protocols/opc-ua/testing/) has the evidence and what is still open.

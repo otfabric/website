@@ -1,6 +1,6 @@
 ---
 title: OPC UA
-description: How OPC Unified Architecture works on the wire and in the address space, how its security model, alarms, certificate management and PubSub fit together, and which OT Fabric projects implement it.
+description: How OPC Unified Architecture works on the wire and in the address space, how its security model, alarms, certificate management, PubSub and OPC UA FX fit together, and which OT Fabric projects implement it.
 sidebar:
   label: Overview
   order: 0
@@ -99,6 +99,14 @@ PubSub decouples the sender of data from its receivers. A **publisher** samples 
 
 The [PubSub page](/docs/protocols/opc-ua/pubsub/) covers delta frames, chunks, discovery, Actions, diagnostics and remote configuration, with examples for go-opcua and opcuactl.
 
+## OPC UA FX
+
+OPC UA FX (OPC 10000-81) builds on both models to connect controllers and devices with each other. An **AutomationComponent** describes its Assets and its **FunctionalEntities**, with their input, output and configuration variables, in a standard information model. A client or a **ConnectionManager** calls EstablishConnections on each side to create a **ConnectionEndpoint**, write the configuration and set up the PubSub communication; the data then flows over PubSub. go-opcua reads and serves the model, establishes connections and runs a ConnectionManager, and opcuactl has the `fx` commands. See the [OPC UA FX page](/docs/protocols/opc-ua/uafx/).
+
+## Roles, files and address space changes
+
+Beyond the services, the standard defines common information models that go-opcua implements on both sides: **roles and permissions** (Part 3 and Part 18), where a server maps users, applications and endpoints to roles and every node carries RolePermissions; **files and directories** (Part 20) as FileType and FileDirectoryType objects with Open, Read, Write and Close Methods; **aggregates** (Part 13), calculated over history and in subscriptions; and the DataTypeDefinition attribute, which lets a client decode a structure it has never seen.
+
 ## Security
 
 OPC UA security has two independent parts: the **application** layer (which programs may talk, and whether messages are signed and encrypted) and the **user** layer (who is operating the client).
@@ -185,9 +193,9 @@ OPC UA connects PLCs, industrial gateways, SCADA servers and industrial IoT appl
 ## OT Fabric for OPC UA
 
 <CardGrid>
-  <LinkCard title="go-opcua" description="Pure Go client, server and PubSub library: TCP, WebSockets and HTTPS in UA Binary and UA JSON, RSA and ECC security, alarms, data and event history, GDS certificate management, discovery and reverse connect." href="/projects/go-opcua/" />
-  <LinkCard title="opcuactl" description="Command-line client for discovery, browse, read, write, method calls, monitoring, alarms, diagnostics, certificate management, history, export and PubSub, with a built-in test server." href="/projects/opcuactl/" />
+  <LinkCard title="go-opcua" description="Pure Go client, server, PubSub and OPC UA FX library: TCP, WebSockets and HTTPS in UA Binary and UA JSON, RSA and ECC security, alarms, history with aggregates, roles, files, GDS certificate management, discovery and reverse connect." href="/projects/go-opcua/" />
+  <LinkCard title="opcuactl" description="Command-line client for discovery, browse, read, write, method calls, monitoring, alarms, diagnostics, certificates, roles, files, history, export, PubSub and OPC UA FX, with a built-in test server." href="/projects/opcuactl/" />
   <LinkCard title="opcua-interop" description="Dockerized reference clients and servers of six independent stacks, plus a Global Discovery Server, with shared fixtures and a test PKI." href="/projects/opcua-interop/" />
 </CardGrid>
 
-Source code: [otfabric/go-opcua](https://github.com/otfabric/go-opcua), [otfabric/opcuactl](https://github.com/otfabric/opcuactl), [otfabric/opcua-interop](https://github.com/otfabric/opcua-interop). Continue with the [Go library](/docs/protocols/opc-ua/library/), the [opcuactl](/docs/protocols/opc-ua/cli/) guide or [PubSub](/docs/protocols/opc-ua/pubsub/).
+Source code: [otfabric/go-opcua](https://github.com/otfabric/go-opcua), [otfabric/opcuactl](https://github.com/otfabric/opcuactl), [otfabric/opcua-interop](https://github.com/otfabric/opcua-interop). Continue with the [Go library](/docs/protocols/opc-ua/library/), the [opcuactl](/docs/protocols/opc-ua/cli/) guide, [PubSub](/docs/protocols/opc-ua/pubsub/) or [OPC UA FX](/docs/protocols/opc-ua/uafx/).

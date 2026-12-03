@@ -3,26 +3,26 @@ title: Testing and interop
 description: How go-opcua and opcuactl are tested against six independent OPC UA stacks and a Global Discovery Server with the opcua-interop containers, and what has and has not been validated.
 sidebar:
   label: Testing and interop
-  order: 4
+  order: 5
 ---
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-OT Fabric tests its OPC UA implementation against six independent stacks rather than only against itself. [opcua-interop](https://github.com/otfabric/opcua-interop) packages the reference stacks as Docker images; [go-opcua](https://github.com/otfabric/go-opcua) owns the test cases and the published compatibility claims. This page describes opcua-interop v0.17.0 and go-opcua v1.27.0.
+OT Fabric tests its OPC UA implementation against six independent stacks rather than only against itself. [opcua-interop](https://github.com/otfabric/opcua-interop) packages the reference stacks as Docker images; [go-opcua](https://github.com/otfabric/go-opcua) owns the test cases and the published compatibility claims. This page describes opcua-interop v0.23.1 and go-opcua v1.49.1.
 
 ## Reference stacks
 
 | Adapter | Language | Stack version | Notes |
 |---|---|---|---|
-| open62541 | C | open62541 v1.5.9, OpenSSL crypto backend, mDNS via mdnsd | ECC policies, reverse connect, LDS and mDNS, PubSub with MQTT and SKS, alarms, push management |
+| open62541 | C | open62541 v1.5.10, OpenSSL crypto backend, mDNS via mdnsd | ECC policies, reverse connect, LDS and mDNS, PubSub with MQTT and SKS, alarms, push management |
 | Eclipse Milo | Java | Eclipse Milo v1.1.8 with `milo-encoding-json` and `milo-encoding-xml` | No ECC policy, no ReverseHello, not a discovery server, no PubSub |
 | async-opcua | Rust | async-opcua 0.19.0, pure Rust crypto | No ECC, no LDS, no PubSub; trusts exact certificates only |
-| UA-.NETStandard (`dotnet`) | C# | OPC Foundation UA-.NETStandard 2.0.1 on .NET 10 | The reference implementation: PubSub (UDP, MQTT, chunks, discovery), `opc.wss` and `opc.https` in UA Binary and UA JSON, alarms with the 1.05 fixture, push management, event history |
-| node-opcua | TypeScript | node-opcua 2.187.12 on Node.js 24 | Reverse connect, alarms, push management; no ECC, no node management served |
+| UA-.NETStandard (`dotnet`) | C# | OPC Foundation UA-.NETStandard 2.0.2 on .NET 10 | The reference implementation: PubSub (UDP, MQTT, chunks, discovery, component status), `opc.wss` and `opc.https` in UA Binary and UA JSON, client and server, alarms with the 1.05 fixture, push management, event history |
+| node-opcua | TypeScript | node-opcua 2.189.0 on Node.js 24 | Reverse connect, alarms, push management; no ECC, no node management served |
 | opcua-asyncio (`asyncua`) | Python | opcua-asyncio 2.1.0 on CPython 3.14 | RSA policies only, no reverse connect, no PubSub; event history read only |
-| UA-.NETStandard GDS (`dotnet-gds`) | C# | UA-.NETStandard 2.0.1 with `Opc.Ua.Gds.Server` and `Opc.Ua.Gds.Client` | The reference Global Discovery Server and GDS pull client, in an image of its own |
+| UA-.NETStandard GDS (`dotnet-gds`) | C# | UA-.NETStandard 2.0.2 with `Opc.Ua.Gds.Server` and `Opc.Ua.Gds.Client` | The reference Global Discovery Server and GDS pull client, in an image of its own |
 
-The images are `ghcr.io/otfabric/opcua-interop-<adapter>:<version>` (`open62541`, `milo`, `async-opcua`, `dotnet`, `node-opcua`, `asyncua` and `dotnet-gds`), for linux/amd64 and linux/arm64. Tags are immutable, and go-opcua v1.31.0 pins all seven by digest to opcua-interop **v0.19.0**, the current release. Since v0.18.0 a run writes `reports/results.json` in the organisation's interop-result-v1 format, and known deviations are reported as known, never as passes.
+The images are `ghcr.io/otfabric/opcua-interop-<adapter>:<version>` (`open62541`, `milo`, `async-opcua`, `dotnet`, `node-opcua`, `asyncua` and `dotnet-gds`), for linux/amd64 and linux/arm64. Tags are immutable, and go-opcua v1.49.1 pins all seven by digest to opcua-interop **v0.23.1**, the current release. Since v0.18.0 a run writes `reports/results.json` in the organisation's interop-result-v1 format, and known deviations are reported as known, never as passes. The container contract is at version 1.2: since v0.21.0 an adapter reports decoded structures field by field (`structured-values`) and the server certificate of each endpoint, and since v0.22.0 the UA-.NETStandard client can run a session over the UA JSON mappings.
 
 Each image has the same modes: `server` (start a server from a fixture), `client` (run one probe operation), `test`, `validate-fixture` and `print-capabilities`. An Eclipse Mosquitto broker, pinned by digest, carries the MQTT PubSub tests.
 
@@ -78,7 +78,7 @@ The fixture user is `test-user` / `test-password`; users with the SecurityAdmin 
 `make certs` generates a test CA and identities under `certs/test-pki/`, including ECC certificates per curve. These private keys are for isolated test environments. Never use them in production or expose them to untrusted networks.
 </Aside>
 
-Without opcua-interop, `opcuactl serve` is the quickest test server (see the [opcuactl page](/docs/protocols/opc-ua/cli/#test-server)), and the go-opcua repository has runnable servers in `examples/server/node_server`, `map_server`, `NodeSet2_server` and `method_server`, a PubSub server in `examples/pubsub/server`, and a Global Discovery Server in `examples/gds-pull`.
+Without opcua-interop, `opcuactl serve` is the quickest test server (see the [opcuactl page](/docs/protocols/opc-ua/cli/#test-server)), and the go-opcua repository has runnable servers in `examples/server/node_server`, `map_server`, `NodeSet2_server` and `method_server`, a PubSub server in `examples/pubsub/server`, a Global Discovery Server in `examples/gds-pull`, and OPC UA FX servers in `examples/uafx/server` and `examples/uafx/cm`.
 
 ## What each adapter supports
 
@@ -89,7 +89,7 @@ docker run --rm ghcr.io/otfabric/opcua-interop-open62541:latest print-capabiliti
 docker run --rm ghcr.io/otfabric/opcua-interop-dotnet:latest print-capabilities
 ```
 
-| Feature (v0.19.0) | open62541 | Milo | async-opcua | UA-.NETStandard | node-opcua | asyncua |
+| Feature (v0.23.1) | open62541 | Milo | async-opcua | UA-.NETStandard | node-opcua | asyncua |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | DataChangeFilter, client and server | Yes | Yes | Yes | Yes | Yes | Client only |
 | Reverse connect | Yes | No | Yes | Not wired | Yes | No |
@@ -98,11 +98,12 @@ docker run --rm ghcr.io/otfabric/opcua-interop-dotnet:latest print-capabilities
 | Node management served | Yes | No | Yes | Yes | No | Admin role only |
 | Alarms and Conditions server fixture | Yes | No | No | Yes | Yes | No |
 | Push certificate management server | Yes | No | No | Yes | Yes | No |
-| `opc.wss` and `opc.https` | No | No | No | Yes, UA Binary and UA JSON (server) | No | No |
+| `opc.wss` and `opc.https` | No | No | No | Yes, UA Binary and UA JSON, client and server | No | No |
+| Structured values (decoded fields) | Yes | Yes | No | Yes | Yes | Yes |
 | Event history server | No | No | No | Read and update | No (variables only) | Read only |
 | Push management and GDS pull clients | Yes | Yes | Yes | Yes | Push only | Yes |
 | Query client | No | No | Yes | No | Yes | No |
-| PubSub | UDP, MQTT, SKS, information model | No | No | UDP, MQTT, chunks, discovery | No | No |
+| PubSub | UDP, MQTT, SKS, information model | No | No | UDP, MQTT, chunks, discovery, component status | No | No |
 | `codec` JSON / XML | Compact / partial | Compact and verbose / yes | No | Compact and verbose / yes | No | No |
 
 The client mode has operations such as `endpoints`, `read`, `write`, `browse`, `call`, `subscribe`, `event-subscribe`, `alarms`, `history-read`, `history-read-events`, `history-update-events`, `republish`, `transfer-subscriptions`, `node-management`, `register-server` and `codec`, plus `push` on every adapter, `gds-pull` on every adapter but node-opcua, `query` on node-opcua and async-opcua, and `pubsub-discover` on UA-.NETStandard. All write JSON to stdout. `--channel-lifetime-ms` requests a short SecureChannel lifetime to force token renewals during a command.
@@ -141,13 +142,13 @@ Every capability is tested in both directions per peer: the go-opcua client agai
 
 | Peer | Verified | Unverified | Unsupported by the peer | Deferred |
 |---|---:|---:|---:|---:|
-| open62541 and Eclipse Milo | 521 | 0 | 281 | 52 |
-| async-opcua | 172 | 0 | 231 | 24 |
-| UA-.NETStandard | 261 | 4 | 134 | 28 |
-| node-opcua | 178 | 4 | 223 | 22 |
-| opcua-asyncio | 148 | 0 | 251 | 28 |
+| open62541 and Eclipse Milo | 573 | 0 | 285 | 52 |
+| async-opcua | 196 | 0 | 235 | 24 |
+| UA-.NETStandard | 291 | 0 | 136 | 28 |
+| node-opcua | 202 | 4 | 227 | 22 |
+| opcua-asyncio | 169 | 0 | 258 | 28 |
 
-That is 1280 verified rows, and 8 left unverified, all waiting for an adapter command. The counts come from the ledgers in go-opcua's `interop/` directory (`COVERAGE.md` and `testdata/ledger-*.json`).
+That is 1431 verified rows, and 4 left unverified, all waiting for a GDS pull client in the node-opcua adapter. The counts come from the ledgers in go-opcua's `interop/` directory (`COVERAGE.md` and `testdata/ledger-*.json`).
 
 ## What has been validated
 
@@ -161,8 +162,8 @@ Verified with every peer that has the feature, in both directions, among others:
 - **Historical events:** all six peer clients read the go-opcua server's event history forward and in reverse, page it with continuation points, filter it by type and severity, and insert, replace, update and delete events. The go-opcua client does the same against the UA-.NETStandard server, and reads the asyncua server with its deviations pinned.
 - **Alarms and Conditions:** ConditionRefresh, Acknowledge, Confirm and AddComment in both directions with open62541, UA-.NETStandard and node-opcua, and from every peer client against the go-opcua server; the OPC UA 1.05 methods, dialogs, branches, alarm groups, timing, metrics and audit events from all six peer clients.
 - **Certificate management:** the push model against open62541, UA-.NETStandard and node-opcua servers, and the 1.05 additions against UA-.NETStandard; every peer's push client against the go-opcua server, with the 1.05 flags; the GDS pull model in both directions against the UA-.NETStandard Global Discovery Server, and from open62541, Milo, async-opcua, asyncua and UA-.NETStandard clients against the go-opcua GDS. Session signatures with a server that sends its certificate chain, as UA-.NETStandard does by default.
-- **Transports:** `opc.https` and `opc.wss` against UA-.NETStandard, in UA Binary and, from the go-opcua client, in UA JSON (`https-uajson`, `wss-uajson`). No other peer implements the JSON mappings.
-- **PubSub:** with open62541, UADP and JSON codecs byte for byte, UDP unicast and multicast, Ethernet, MQTT 3.1.1 and 5.0 through Mosquitto, message security, the SKS (pull and push) and the PublishSubscribe methods; with UA-.NETStandard, UDP, MQTT, static-key security, chunked NetworkMessages and UADP discovery. AMQP 1.0 is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis.
+- **Transports:** `opc.https` and `opc.wss` against UA-.NETStandard, in UA Binary and in UA JSON (`https-uajson`, `wss-uajson`), in both directions since the UA-.NETStandard adapter's client gained the JSON mappings. No other peer implements them.
+- **PubSub:** with open62541, UADP and JSON codecs byte for byte, UDP unicast and multicast, Ethernet, MQTT 3.1.1 and 5.0 through Mosquitto, message security, the SKS (pull and push) and the PublishSubscribe methods; with UA-.NETStandard, UDP, MQTT, static-key security, chunked NetworkMessages, UADP discovery and the state of readers. MQTT fixtures ask for at-least-once delivery, as Part 14 requires. AMQP 1.0 is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis.
 - **JSON and XML** encodings of values with open62541, Milo and UA-.NETStandard.
 
 With open62541 only, because no other peer has the feature: all ECC policies including Brainpool and Curve448 (the AEAD and Brainpool policies in SignAndEncrypt only), username tokens and renewal over ECC, reverse connect including secured channels (also with async-opcua and node-opcua), and mDNS discovery.
@@ -185,9 +186,10 @@ Its tags are go-opcua versions, such as `v1.29.5`, and `latest`; a rebuild of a 
 
 ## What has not been validated
 
-- **Deferred:** NodeSet2 import, cross-stack custom DataTypes, IssuedIdentityToken, HistoryRead modified, at-time and processed and HistoryUpdate of values against peers, intermediate certificate chains and CRLs, custom event emission and the general WhereClause surface for peer clients, and secured LDS registration against a peer LDS.
-- **Waiting for an adapter:** a GDS pull client for node-opcua, the PubSub reader state of the UA-.NETStandard adapter, and UA JSON in the UA-.NETStandard adapter's client, which selects UA Binary endpoints only.
-- **ECC with other stacks:** open62541 is the only ECC peer; UA-.NETStandard 2.0.1 refuses the test PKI's ECC certificates. ECC `Sign` mode follows open62541 v1.5.9 and is not expected to interoperate with stacks that follow OPC UA 1.05.07.
+- **Deferred:** NodeSet2 import, cross-stack custom DataTypes and dynamic structure decoding, IssuedIdentityToken, HistoryRead modified, at-time and processed and HistoryUpdate of values against peers, intermediate certificate chains and CRLs, custom event emission and the general WhereClause surface for peer clients, and secured LDS registration against a peer LDS.
+- **Waiting for an adapter:** a GDS pull client for node-opcua.
+- **ECC with other stacks:** open62541 is the only ECC peer; UA-.NETStandard refuses the test PKI's ECC certificates. Since go-opcua v1.35.0 ECC `Sign` mode derives its keys as Part 6 §6.8.1 asks, as open62541 v1.5.10 does; it no longer interoperates with open62541 v1.5.9 or earlier.
+- **OPC UA FX:** none of the reference stacks implements UAFX, so go-opcua's UAFX model, connections and ConnectionManager are tested Go to Go only, and none of the profiles of Part 84 is claimed.
 - Not certified by the OPC Foundation.
 
 ## Other test layers
@@ -200,4 +202,4 @@ Its tags are go-opcua versions, such as `v1.29.5`, and `latest`; a rebuild of a 
 | Chaos | `make chaos` | Faults on unsecured and secured channels (bit flips, replayed, lost and reordered chunks), DataChangeFilter, reverse connect, discovery, codecs, certificate management, the GDS, and PubSub over lossy networks and failing brokers; seeds are logged for replay |
 | Fuzzing | `ua`, `uasc`, `uacp`, PubSub and more | Binary, JSON and XML decoders, secure channel, transport, WebSocket and HTTPS, certificates and PFX files, mDNS, and the UADP, JSON, MQTT, AMQP and Ethernet parsers |
 
-opcuactl has end-to-end tests that run every command family against `opcuactl serve` and go-opcua test servers, with their output formats and exit codes, at 92.7% coverage. Its published example outputs were captured against a WAGO 750-8102 PFC100 PLC (anonymous and username over `None/None` only, no events or history) and against go-opcua demo servers and real MQTT and AMQP brokers for the ECC, reverse connect, discovery, encoding and PubSub features.
+opcuactl has end-to-end tests that run every command family against `opcuactl serve` and go-opcua test servers, with their output formats and exit codes, and drive go-opcua UAFX AutomationComponents and ConnectionManagers through the CLI alone. Its published example outputs were captured against a WAGO 750-8102 PFC100 PLC (anonymous and username over `None/None` only, no events or history) and against go-opcua demo servers and real MQTT and AMQP brokers for the ECC, reverse connect, discovery, encoding and PubSub features.

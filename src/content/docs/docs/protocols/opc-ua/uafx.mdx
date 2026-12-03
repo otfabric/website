@@ -1,0 +1,166 @@
+---
+title: OPC UA FX
+description: What OPC UA FX (UAFX, OPC 10000-81) adds to OPC UA, and how to inspect, serve, connect and manage UAFX AutomationComponents and ConnectionManagers with go-opcua and opcuactl.
+sidebar:
+  label: OPC UA FX
+  order: 4
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+OPC UA FX (Field eXchange, UAFX) is the part of OPC UA that connects controllers and devices with each other, not only with a supervisory client. It is published as OPC 10000-81 (Connecting Devices and Information Model) by the OPC Foundation's Field Level Communications initiative. A device describes what it can exchange in a standard information model, an engineering tool or a **ConnectionManager** configures the connections, and the data then flows over [PubSub](/docs/protocols/opc-ua/pubsub/) without a session in between.
+
+[go-opcua](/projects/go-opcua/) reads and serves the UAFX information model, establishes and closes connections, and runs a ConnectionManager, all against OPC 10000-81 version 1.00.04. [opcuactl](/projects/opcuactl/) has an `fx` command group for the same work from a terminal. This page describes go-opcua v1.49.1 and opcuactl v0.29.0.
+
+<Aside type="note" title="Tested Go to Go">
+None of the reference stacks in [opcua-interop](/docs/protocols/opc-ua/testing/) implements UAFX, so go-opcua's UAFX support is tested against go-opcua only: unit, end-to-end, crash, chaos and fuzz tests, with every RSA and ECC security policy. None of the profiles of OPC 10000-84 is claimed.
+</Aside>
+
+## The model
+
+| Term | Meaning |
+|---|---|
+| AutomationComponent | A device or controller as a whole, below the FxRoot object (Part 81 §6.2.2), with its health, its capabilities and the Assets it consists of |
+| Asset | The hardware or software of an AutomationComponent, with a nameplate: manufacturer, model, serial number and revisions (§6.3) |
+| FunctionalEntity | A function of the component, such as Motion, with input, output and configuration Variables (§6.4) |
+| ConnectionEndpoint | One side of a connection, on a FunctionalEntity, with a Status, an optional CleanupTimeout, and persistence (§6.6) |
+| ControlGroup | Locks that block or restrict who writes the Variables and calls the Methods of a FunctionalEntity (§6.5) |
+| ConnectionManager | A server that holds ConnectionConfigurationSets and establishes, enables, disables and removes their connections on the AutomationComponents (§6.7 to §6.16) |
+
+A connection has an endpoint on each of two AutomationComponents. A client or a ConnectionManager establishes each side with the EstablishConnections Method, which verifies the FunctionalEntity and its Asset, creates the endpoint, writes ConfigurationData and sets up and enables the PubSub communication. CloseConnections disables or removes it again.
+
+## Inspecting a server
+
+`uafx.Inspect` reads the UAFX model of a server into a report: the DI, Data, AC and CM namespaces with their versions, the server capabilities, FxRoot, every AutomationComponent with its health, capabilities, Assets, FunctionalEntities and ConnectionEndpoints, and the ConnectionManager. It also lists **findings**, the places where the address space deviates from Part 81, each with its clause.
+
+<Tabs>
+  <TabItem label="Go">
+    ```go
+    r, err := uafx.Inspect(ctx, client, uafx.Limits{})
+    if err != nil {
+        return err // a service call failed
+    }
+    fmt.Println("UAFX server:", r.IsFXServer())
+    for _, ac := range r.AutomationComponents {
+        for _, fe := range ac.FunctionalEntities {
+            for _, ep := range fe.ConnectionEndpoints {
+                fmt.Println(ac.BrowseName.Name, fe.BrowseName.Name, ep.BrowseName.Name, ep.Status)
+            }
+        }
+    }
+    for _, f := range r.Findings {
+        fmt.Println(f) // "Broken: AutomationComponent has no mandatory Assets (Part 81 §6.2.2)"
+    }
+    ```
+  </TabItem>
+  <TabItem label="opcuactl">
+    ```sh
+    # The model and its findings; --check exits 1 when the server is not a UAFX server or has findings
+    opcuactl fx inspect -e opc.tcp://localhost:4840 --check
+
+    # The whole report as JSON, bounded for a large server (exit 7 when cut short)
+    opcuactl fx inspect -e opc.tcp://localhost:4840 --format json --max-nodes 500 --max-depth 4
+    ```
+  </TabItem>
+</Tabs>
+
+"UAFX server: yes" means that the server has the namespaces and FxRoot of Part 81. It is a check of the model for CI, not a conformance statement.
+
+## Serving the model
+
+`uafx/fxserver` adds the UAFX model, with the Devices (DI) model it builds on, to a go-opcua server, and imports the NodeSet of your own AutomationComponent with the namespace indexes of that server. `EnableConnections` then serves EstablishConnections and CloseConnections with the PubSub runtime of the server:
+
+```go
+srv, _ := server.New(server.EndPoint("localhost", 4840),
+    server.ApplicationURI("urn:example:my-device"),
+    server.WithPubSub(rt)) // the PubSub runtime and its information model
+ns, err := fxserver.AddModel(srv)
+if err != nil {
+    return err
+}
+if err := fxserver.ImportNodeSet(srv, myComponentNodeSet); err != nil {
+    return err
+}
+conns, err := fxserver.EnableConnections(srv, ns, fxserver.ConnectionOptions{
+    MaxConnections: 16,
+    Interval:       100 * time.Millisecond,
+})
+if err != nil {
+    return err
+}
+defer conns.Close()
+_ = srv.Start(ctx)
+```
+
+The server tracks the Status and health of each endpoint, cleans up endpoints whose CleanupTimeout ran out, serves ControlGroups with the LockingServices of OPC 10000-100, and keeps an AutomationComponentLog (OPC 10000-26) of the calls. With a store (`ConnectionOptions.Store`, package `uafx/fxstore`) an AutomationComponent supports persistent endpoints: they are restored after a restart at the same NodeIds, with their control, their communication and the ConfigurationData stored with SetStoredVariables.
+
+<Aside type="caution" title="Roles">
+Since go-opcua v1.44.0 EstablishConnections and CloseConnections act with the rights of their caller, and since v1.45.0 the UAFX logs need SecurityAdmin, ConfigureAdmin or ConnectionAdmin. Give the engineering tool or ConnectionManager that establishes connections the ConnectionAdmin role, and connect it over SignAndEncrypt: a request with an inline credential, such as a broker password, is refused over a channel that is not encrypted.
+</Aside>
+
+## Establishing connections
+
+A request names the commands of the CommandMask and the endpoint to create or reuse. opcuactl reads it from a JSON or YAML file:
+
+```yaml title="connect.yaml"
+commands: [VerifyFunctionalEntity, CreateConnectionEndpoint, SetConfigurationData,
+           SetCommunicationConfiguration, EnableCommunication]
+endpoints:
+  - functionalEntity: "nsu=urn:example:line;i=1200"
+    name: ToLine                     # a new endpoint; or node: an existing one
+    mode: PublisherSubscriber        # Publisher, Subscriber
+    inputs: ["nsu=urn:example:line;i=1221"]
+    outputs: ["nsu=urn:example:line;i=1231"]
+    cleanupTimeoutMs: 5000           # absent: -1, no cleanup
+    configurationData:
+      - {node: "nsu=urn:example:line;i=1241", type: Double, value: 2.5}
+communicationConfigurations:
+  - pubsubConfigurationFile: pubsub.json   # OPC UA JSON, as pubsub config export writes it
+```
+
+```sh
+opcuactl fx connect -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" --request connect.yaml --yes
+opcuactl fx close -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" "ns=2;i=5001" --remove --yes
+```
+
+In Go, `uafx.EstablishConnections` and `uafx.CloseConnections` call the same Methods. When a command fails, the server aborts the call and returns Uncertain, with a result per element that shows which one failed; opcuactl then exits 6. A persistent endpoint (`persistent: true`) needs a negative CleanupTimeout, as §6.6.2 asks.
+
+## Running a ConnectionManager
+
+Package `uafx/fxcm` is a ConnectionManager as a Go library. `NewConfig` validates a ConnectionConfigurationSet, `DecodeFile` and `EncodeFile` read and write the file of Annex F, and a `Manager` establishes, enables, disables and removes the connections of the sets on the AutomationComponents, over unicast and multicast flows. It can add the SecurityGroups of a set to a Security Key Service, so the connections run with signed and encrypted PubSub. `fxserver.EnableConnectionManager` serves a `Manager` as the ConnectionManager of a server: its sets as nodes, EditConnectionConfigurationSets, ProcessConnectionConfigurationSets, events, audit events, a log and the configuration file.
+
+With a store, a ConnectionManager keeps its sets, its endpoint records and a journal of its runs. After a restart it proves its records against the AutomationComponents again, finishes the work it owes, and keeps proven endpoints in place. What it cannot prove it reports and never closes. The library's crash tests kill it at each failure window of the journal and check what it does after a restart.
+
+```sh
+# The sets of a ConnectionManager, with their state and the result per connection
+opcuactl fx cm list -e opc.tcp://localhost:4856
+
+# Add the sets of a ConnectionConfigurationSet file, all or nothing
+opcuactl fx cm import -e opc.tcp://localhost:4856 --file sets.bin --op add --require-complete --yes
+
+# Change a configurable Variable of a set and commit it as the next Version
+opcuactl fx cm edit -e opc.tcp://localhost:4856 Plant/Line1 --write Flow/PublishingInterval=250 --yes
+
+# Establish the connections of a set and wait for the outcome
+opcuactl fx cm process -e opc.tcp://localhost:4856 --action establish-enabled Plant/Line1 --wait 30s --yes
+```
+
+`fx cm export` reads the sets back as a file, and `fx vars list`, `set` and `clear` work with the configuration Variables a FunctionalEntity keeps over a power cycle (§6.4.6).
+
+## Try it
+
+From a checkout of the go-opcua repository, runnable examples are at hand: `examples/uafx/server` serves an AutomationComponent with a drive as its Asset and a Motion FunctionalEntity with a preconfigured endpoint, `examples/uafx/cm` runs a ConnectionManager, and `examples/uafx/inspect` prints the report of `Inspect`.
+
+```sh
+go run ./examples/uafx/server -port 4855 &
+opcuactl fx inspect -e opc.tcp://localhost:4855 --insecure-no-security
+```
+
+## Limits
+
+- Connections use the PubSub communication model only. Datagram QoS is validated on both sides but not delivered: communication is best effort.
+- No offline engineering descriptors (Part 83), no networking or time synchronization of Part 82, and no Part 84 profile is claimed.
+- The ConnectionManager does not ask a Global Discovery Server, resolve AliasNames, or generate a PubSub configuration from the flows.
+- No interoperability evidence yet: no reference stack in opcua-interop implements UAFX.
+
+The full guide, with persistence, ControlGroups, logs and every limit, is [docs/uafx.md](https://github.com/otfabric/go-opcua/blob/main/docs/uafx.md) in the go-opcua repository.
