@@ -829,8 +829,8 @@
    "historySince": "2016",
    "lastCommit": "2026-11-07",
    "release": {
-    "version": "2.0.1",
-    "date": "2026-10-12",
+    "version": "2.0.2",
+    "date": "2026-11-11",
     "source": "NuGet",
     "url": "https://www.nuget.org/packages/OPCFoundation.NetStandard.Opc.Ua"
    },
@@ -850,7 +850,7 @@
    "sources": [
     "https://github.com/OPCFoundation/UA-.NETStandard"
    ],
-   "verified": "2026-11-07",
+   "verified": "2026-12-03",
    "starsAsOf": "2026-10-18"
   },
   {
@@ -870,8 +870,8 @@
    "historySince": "2014",
    "lastCommit": "2026-11-06",
    "release": {
-    "version": "2.187.23",
-    "date": "2026-11-06",
+    "version": "2.189.0",
+    "date": "2026-11-29",
     "source": "npm",
     "url": "https://www.npmjs.com/package/node-opcua"
    },
@@ -890,7 +890,7 @@
    "sources": [
     "https://github.com/node-opcua/node-opcua"
    ],
-   "verified": "2026-11-07",
+   "verified": "2026-12-03",
    "starsAsOf": "2026-10-25"
   },
   {
@@ -932,6 +932,50 @@
    ],
    "verified": "2026-11-07",
    "starsAsOf": "2026-10-18"
+  },
+  {
+   "id": "o6-python-agpl",
+   "name": "o6 Python (AGPL)",
+   "protocol": "opc-ua",
+   "type": "derived",
+   "languages": [
+    "Python",
+    "C"
+   ],
+   "license": "AGPL-3.0",
+   "commercialLicense": true,
+   "url": "https://github.com/o6-automation/o6-python-agpl",
+   "repo": "o6-automation/o6-python-agpl",
+   "stars": null,
+   "historySince": "2026",
+   "lastCommit": "2026-11-26",
+   "release": {
+    "version": "v3.1.1",
+    "date": "2026-11-26",
+    "source": "Git tag",
+    "url": "https://github.com/o6-automation/o6-python-agpl/releases/tag/v3.1.1"
+   },
+   "roles": [
+    "client",
+    "server"
+   ],
+   "capabilities": [
+    "Binary TCP",
+    "Security",
+    "Historical Access",
+    "NodeSet2 address space"
+   ],
+   "upstream": [
+    "open62541"
+   ],
+   "relation": "Python bindings on open62541",
+   "maintenance": "active",
+   "notes": "The AGPL source distribution of o6 Python; the o6 package on PyPI is a separate commercial distribution of the same library.",
+   "sources": [
+    "https://github.com/o6-automation/o6-python-agpl",
+    "https://pypi.org/project/o6/"
+   ],
+   "verified": "2026-12-03"
   },
   {
    "id": "python-opcua",
@@ -1142,12 +1186,12 @@
    "stars": 0,
    "repoCreated": "2026-03-10",
    "historySince": "2026",
-   "lastCommit": "2026-11-07",
+   "lastCommit": "2026-12-03",
    "release": {
-    "version": "v1.31.0",
-    "date": "2026-11-03",
+    "version": "v1.49.1",
+    "date": "2026-12-02",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.31.0.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.49.1.info"
    },
    "roles": [
     "client",
@@ -1160,20 +1204,18 @@
     "Security",
     "Alarms and events",
     "Historical Access",
-    "GDS"
+    "GDS",
+    "OPC UA FX"
    ],
-   "upstream": [
-    "gopcua"
-   ],
-   "relation": "Credits the gopcua authors in its MIT licence",
    "interop": "opcua-interop",
    "maintenance": "active",
    "otfabric": true,
    "sources": [
     "https://github.com/otfabric/go-opcua"
    ],
-   "verified": "2026-11-07",
-   "starsAsOf": "2026-11-05"
+   "verified": "2026-12-03",
+   "starsAsOf": "2026-11-05",
+   "notes": "An independent, clean implementation of client, server, PubSub and OPC UA FX in pure Go."
   },
   {
    "id": "unified-automation",

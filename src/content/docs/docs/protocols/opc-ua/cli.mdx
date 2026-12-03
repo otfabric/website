@@ -1,6 +1,6 @@
 ---
 title: opcuactl
-description: Install and use opcuactl, the OPC UA command-line client, to discover, browse, read, write, monitor, handle alarms, manage certificates and work with PubSub over secured connections.
+description: Install and use opcuactl, the OPC UA command-line client, to discover, browse, read, write, monitor, handle alarms, manage certificates, roles and files, work with PubSub and OPC UA FX, over secured connections.
 sidebar:
   label: opcuactl
   order: 2
@@ -9,10 +9,10 @@ sidebar:
 import InstallTool from '../../../../../components/docs/InstallTool.astro';
 import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-[opcuactl](https://github.com/otfabric/opcuactl) is a single-binary OPC UA client for the terminal, built on [go-opcua](https://github.com/otfabric/go-opcua). It discovers servers and endpoints, browses and searches the address space, reads and writes values, calls methods, monitors data changes, events and alarms, acknowledges and shelves alarms, reads server diagnostics, manages certificates and trust lists (GDS push and pull), reads and edits data and event history, exports subtrees, and listens to, publishes and configures OPC UA PubSub. It connects over `opc.tcp`, and over `opc.wss` and `opc.https` in UA Binary or UA JSON. `opcuactl serve` runs a test server, so all of this can be tried without a PLC. Every command prints a table, JSON, YAML, CSV or JSON Lines and reports failures through stable exit codes. This page describes v0.14.1, which is built on go-opcua v1.31.0.
+[opcuactl](https://github.com/otfabric/opcuactl) is a single-binary OPC UA client for the terminal, built on [go-opcua](https://github.com/otfabric/go-opcua). It discovers servers and endpoints, browses and searches the address space, reads and writes values, calls methods, monitors data changes, events and alarms, acknowledges and shelves alarms, reads server diagnostics, manages certificates and trust lists (GDS push and pull), manages the roles, files and nodes of a server, reads and edits data and event history, exports subtrees, listens to, publishes and configures OPC UA PubSub, and inspects and drives OPC UA FX connections and ConnectionManagers. It connects over `opc.tcp`, and over `opc.wss` and `opc.https` in UA Binary or UA JSON. `opcuactl serve` runs a test server, so all of this can be tried without a PLC. Every command prints a table, JSON, YAML, CSV or JSON Lines and reports failures through stable exit codes. This page describes v0.29.0, which is built on go-opcua v1.49.0.
 
 <Aside type="caution" title="Responsible use">
-opcuactl talks to real control systems. Use it only on servers and networks you own or are authorized to test. `write value` changes process values and `call method` runs server-side logic. Subscriptions and large browse or export runs add load to servers with limited sessions.
+opcuactl talks to real control systems. Use it only on servers and networks you own or are authorized to test. `write value` changes process values and `call method` runs server-side logic. Every command that changes a server asks first on a terminal, and needs `--yes` without one. Subscriptions and large browse or export runs add load to servers with limited sessions.
 </Aside>
 
 ## Install
@@ -23,28 +23,35 @@ opcuactl talks to real control systems. Use it only on servers and networks you 
 
 ```text
 opcuactl
-├── discover     servers | lds | endpoints
-├── browse       children | refs | tree | path
+├── discover     servers | lds | endpoints | register | mdns | watch-servers | watch-endpoints
+├── browse       children | refs | tree | path | views
 ├── find         namespace | node | type
-├── get          value | node | attr | vars | server
-├── write        value
+├── get          value | node | attr | vars | permissions | log | server
+├── write        value | attr
 ├── call         method
-├── monitor      value | event | alarm
+├── monitor      value | event | alarm | watch | server
 ├── alarms       list | ack | confirm | comment | enable | disable | shelve | unshelve
 │                suppress | unsuppress | remove-from-service | place-in-service
 │                silence | reset | respond | groups | metrics | watch | audit
-├── diagnostics  summary | sessions | subscriptions | sampling | enable | disable
+├── diagnostics  summary | sessions | subscriptions | sampling | enable | disable | request-state
+├── nodes        add | delete | add-ref | delete-ref
+├── roles        list | show | add | remove | grant | revoke | set
+├── file         ls | info | get | put | mkdir | mv | rm
+├── fx           inspect | connect | close | vars
+│   └── cm       list | process | edit | export | import
 ├── gds          props | trustlist | groups | certs | csr | update-cert | self-signed
-│   │            delete-cert | reset | transaction | rejected | apply | cancel
+│   │            delete-cert | reset | transaction | rejected | apply | cancel | keycredential
 │   └── pull     find | get | query | query-servers | register | update | unregister
 │                request | finish | wait | trustlist | groups | certs | status
 │                revoke | check-revocation | enroll
-├── history      value | event | update-events | delete-events
+├── history      value | event | update-events | delete-events | update-values | delete-values
+│                annotations | annotate | delete-annotations | capabilities
 ├── export       nodes | values
 ├── pubsub       subscribe | publish | call | respond | discover | decode
-│   ├── sks      get-keys
+│   ├── sks      get-keys | groups | add-group | remove-group | add-folder | remove-folder
+│   │            invalidate-keys | force-rotation | set-keys
 │   └── config   show | add-* | remove | enable | disable | diagnostics
-│                export | reserve-ids | add-action
+│                export | import | reserve-ids | add-action
 ├── serve
 ├── ping
 ├── version
@@ -63,12 +70,16 @@ Every networked command takes the same connection flags. Settings can also come 
 | `--security-policy` | `OPCUACTL_SECURITY_POLICY` | `None`, `Basic256Sha256`, `ECC_nistP256`, ..., or `auto` |
 | `--security-mode` | `OPCUACTL_SECURITY_MODE` | `None`, `Sign`, `SignAndEncrypt` or `auto` |
 | `--auth` | `OPCUACTL_AUTH` | `anonymous`, `username`, `certificate`, `issued` |
-| `--username`, `--password` | `OPCUACTL_USERNAME`, `OPCUACTL_PASSWORD` | Username token |
+| `--username`, `--password`, `--password-file` | `OPCUACTL_USERNAME`, `OPCUACTL_PASSWORD`, `OPCUACTL_PASSWORD_FILE` | Username token; prefer the file or the environment, since a flag shows in the process list |
 | `--token`, `--token-file` | `OPCUACTL_TOKEN`, `OPCUACTL_TOKEN_FILE` | Issued token (raw or base64) |
 | `--auth-policy-id` | `OPCUACTL_AUTH_POLICY_ID` | User token PolicyId (normally filled in by `auto`) |
 | `--cert`, `--key` | `OPCUACTL_CERT`, `OPCUACTL_KEY` | Client certificate (RSA, ECDSA including Brainpool, Ed25519 or Ed448) and key |
 | `--server-cert` | `OPCUACTL_SERVER_CERT` | Server certificate; skips the endpoint lookup for an explicit policy |
-| `--trusted-cert` | `OPCUACTL_TRUSTED_CERT` | The trust list: CA or self-signed certificates the server's certificate is checked against (repeatable; env is comma-separated). The system CA pool is not used |
+| `--trusted-cert` | `OPCUACTL_TRUSTED_CERT` | CA or self-signed certificates the server's certificate is checked against (repeatable; env is comma-separated). The system CA pool is not used |
+| `--trust-list`, `--issuer-cert`, `--crl` | none | A whole trust list (`trusted/certs`, `trusted/crl`, `issuer/certs`, `issuer/crl`), issuers and revocation lists: the chain is checked up to the root, with a current CRL of every CA |
+| `--on-untrusted` | none | A valid certificate that is not trusted: `reject` (default), `ask` on a terminal, `accept-valid` (insecure) |
+| `--create-cert` | none | Create a self-signed `--cert` and `--key` when neither file exists |
+| `--allow-obsolete-policy` | none | Allow Basic128Rsa15 or Basic256, which are used only when named |
 | `--insecure-no-security` | `OPCUACTL_INSECURE_NO_SECURITY` | Allow an `opc.tcp` connection without message security (policy and mode None); refused without it |
 | `--insecure-skip-verify` | none | Skip server certificate verification (insecure) |
 | `--tls-ca` | `OPCUACTL_TLS_CA` | `opc.wss` and `opc.https`: roots for the server's TLS certificate (default: system roots) |
@@ -79,6 +90,7 @@ Every networked command takes the same connection flags. Settings can also come 
 | `--reverse-server-uri` | `OPCUACTL_REVERSE_SERVER_URI` | Accept only the server announcing this ApplicationUri |
 | `--timeout` | `OPCUACTL_TIMEOUT` | Dial, request and connect timeout; reverse connect wait (default `10s`) |
 | `--namespace` | `OPCUACTL_NAMESPACE` | Default namespace index for node IDs |
+| `--decode-types` | none | Decode structures opcuactl has no type for with the server's DataTypeDefinition |
 
 NodeIDs use the standard forms `i=2258`, `"ns=2;i=1001"`, `"ns=2;s=Temperature"`, GUID (`g=`) and opaque (`b=`). Quote anything with a semicolon, or the shell splits the command. Well-known names such as `CurrentTime`, `ServerStatus` and `Server` also work as `-n` values.
 
@@ -91,7 +103,7 @@ opcuactl has the same client security options as go-opcua.
 | Transport | The scheme of `--endpoint`: `opc.tcp`, `opc.wss` or `opc.https`; TLS with `--tls-ca`, `--tls-cert`, `--tls-key` |
 | Channel protection | `--security-policy` and `--security-mode`, or `auto` for both. No message security over `opc.tcp` needs `--insecure-no-security`; `discover`, `opc.wss` and `opc.https` need no opt-in |
 | Client application certificate | `--cert` and `--key` (required for Sign and SignAndEncrypt) |
-| Trusting the server | `--trusted-cert` (repeatable), the only trust list, or `--insecure-skip-verify` for development only. A secured channel needs one of them, and a server that presents no certificate is refused |
+| Trusting the server | `--trusted-cert` (repeatable) or `--trust-list` with CRLs, or `--insecure-skip-verify` for development only. A secured channel needs one of them, and a server that presents no certificate is refused. A certificate of a CA without a current CRL is refused unless `--suppress-revocation-unknown` |
 | User identity | `--auth anonymous\|username\|certificate\|issued` |
 
 The key type of `--cert` decides which policies you can use. `auto`, and `discover endpoints --best --cert ...`, only consider endpoints that fit the certificate: a server that offers both gets an ECC channel from a client with an ECC certificate and an RSA channel otherwise. `auto` also fills in the remote certificate and the user token PolicyId from the endpoint. With an explicit secure policy, opcuactl looks up the server certificate from the matching endpoint (one GetEndpoints round trip) unless you pass `--server-cert`.
@@ -114,7 +126,7 @@ The key type of `--cert` decides which policies you can use. `auto`, and `discov
       --trusted-cert server-ca.pem
     ```
 
-3. **If the server rejects your certificate**, move it from the server's rejected store to its trusted store, and check its ApplicationUri and validity.
+3. **If the server rejects your certificate**, move it from the server's rejected store to its trusted store, and check its ApplicationUri and validity. For an unknown server, `--trust-list ./pki --on-untrusted ask` shows its certificate and asks before trusting it for this run.
 
 </Steps>
 
@@ -141,7 +153,7 @@ opcuactl get value -e opc.tcp://host:4840 -n i=2258 \
   --trusted-cert server-ca.pem
 ```
 
-Keep secrets in environment variables rather than flags: command-line arguments can appear in process listings and shell history. Keep private keys at `chmod 600`. Never send a username over a `None/None` channel. A `BadSecurityPolicyRejected` or "no endpoint" error with an ECC policy usually means the key type does not fit: `ECC_nistP256*` needs ECDSA P-256, `ECC_nistP384` P-384 (or P-256), `ECC_brainpoolP256r1` and `ECC_brainpoolP384r1` an ECDSA key on a Brainpool curve, `ECC_curve25519` Ed25519 and `ECC_curve448` Ed448. An opaque BadIdentityToken error is often fixed by `auto`, which takes the right PolicyId from the endpoint.
+Keep secrets in files or environment variables rather than flags (`--password-file`, `--token-file`, `OPCUACTL_PASSWORD`): command-line arguments can appear in process listings and shell history. Keep private keys at `chmod 600`. Never send a username over a `None/None` channel. A `BadSecurityPolicyRejected` or "no endpoint" error with an ECC policy usually means the key type does not fit: `ECC_nistP256*` needs ECDSA P-256, `ECC_nistP384` P-384 (or P-256), `ECC_brainpoolP256r1` and `ECC_brainpoolP384r1` an ECDSA key on a Brainpool curve, `ECC_curve25519` Ed25519 and `ECC_curve448` Ed448. An opaque BadIdentityToken error is often fixed by `auto`, which takes the right PolicyId from the endpoint.
 
 **HTTPS and WebSocket.** `-e opc.wss://...` runs the secure channel inside a TLS WebSocket and `-e opc.https://...` sends each request as an HTTPS POST; every command works over both, subscriptions included. The TLS certificate is checked against `--tls-ca` and the host name, separately from the application certificates of `--cert` and `--trusted-cert`. `discover endpoints` shows a TRANSPORT column, and `auto` chooses among the endpoints of the transport you dialed.
 
@@ -212,7 +224,7 @@ opcuactl export values "${CONN[@]}" --start-node "ns=2;i=1" --depth 2 \
   -f csv --output subtree-values.csv
 ```
 
-History modes are `raw` (default), `modified`, `processed` and `attime` (repeatable `--at`); `--aggregate` accepts `average`, `min`, `max` and `count`.
+History modes are `raw` (default), `modified`, `processed` and `attime` (repeatable `--at`); `--aggregate` takes every standard aggregate of Part 13 (`average`, `timeaverage`, `total`, `range`, `delta`, `durationgood`, `percentbad`, `worstquality` and the rest) or the NodeId of an aggregate function. `history update-values` and `delete-values` backfill, correct and delete values, `history annotations`, `annotate` and `delete-annotations` work with the notes operators leave in a history, and `history capabilities` shows what the server keeps and how. `monitor value --aggregate --processing-interval` lets the server calculate an aggregate live, and `monitor watch` watches values on a server without subscriptions.
 
 Historical events are read from an event notifier, with the same fields and filters as `monitor event`:
 
@@ -262,6 +274,23 @@ opcuactl get value "${CONN[@]}" -n "ns=2;s=Missing" --return-diagnostics all
 
 Reading another session's details, the security diagnostics, and `diagnostics enable|disable` usually need an administrator. `--return-diagnostics` prints the server's DiagnosticInfos for failed requests on stderr, so the normal output stays unchanged.
 
+## Roles, files and nodes
+
+```sh
+# The RoleSet of a server (Part 18): who has which role
+opcuactl roles list "${SEC[@]}"
+opcuactl roles grant Operator "${SEC[@]}" --identity user:joe --yes
+
+# Who may do what with a node
+opcuactl get permissions "${CONN[@]}" -n "ns=2;s=Setpoint"
+
+# Files and directories of a server (Part 20)
+opcuactl file ls "${CONN[@]}" --recursive
+opcuactl file get "${CONN[@]}" reports/day.csv --out day.csv
+```
+
+`SEC` is a SecurityAdmin session over SignAndEncrypt, as in the next section. `nodes add`, `delete`, `add-ref` and `delete-ref` change the address space of servers that allow it (Part 4 §5.8), `browse views` lists the Views, and `get log` reads the records of a log object (Part 26).
+
 ## Certificate management
 
 The `gds` commands manage a server's certificates by the push model of Part 12. They need a SecurityAdmin session over SignAndEncrypt:
@@ -280,7 +309,7 @@ opcuactl gds csr "${SEC[@]}" --type rsa --regenerate --out plc.csr
 opcuactl gds update-cert "${SEC[@]}" plc.pem --issuer ca.pem --yes
 ```
 
-`--group https|usertoken|<NodeId>` works on the HTTPS and user token certificate groups. `gds self-signed`, `delete-cert`, `reset` and `transaction` cover the rest of Part 12 1.05; changes are applied in the same session unless you pass `--no-apply`.
+`--group https|usertoken|<NodeId>` works on the HTTPS and user token certificate groups. `gds self-signed`, `delete-cert`, `reset` and `transaction` cover the rest of Part 12 1.05; changes are applied in the same session unless you pass `--no-apply`. `gds keycredential` manages the credentials a server uses for brokers and services. Requests that carry keys or certificates are sent only over an encrypted channel; over another one they exit 6 without sending anything.
 
 `gds pull` works with a Global Discovery Server instead. `enroll` registers or finds the application, requests a certificate, waits for approval and writes the certificate, the private key (mode 0600) and the trust list:
 
@@ -323,12 +352,32 @@ opcuactl pubsub publish --url opc.udp://224.0.0.22:4840 --publisher-id 2234 --wr
 opcuactl pubsub config show -e opc.tcp://localhost:4840
 ```
 
-`publish` sends test DataSets, `discover` probes for publishers, `call` and `respond` exercise PubSub Actions, `decode` decodes captures, `sks get-keys` fetches keys, and `config` adds, removes, enables and reads the diagnostics of a server's connections, groups, writers and readers. The [PubSub page](/docs/protocols/opc-ua/pubsub/) explains the model and the options.
+`publish` sends test DataSets, `discover` probes for publishers, `call` and `respond` exercise PubSub Actions, `decode` decodes captures, `sks` fetches keys and manages the SecurityGroups and keys of a Security Key Service, and `config` adds, removes, enables and reads the diagnostics of a server's connections, groups, writers and readers, and exports and imports the whole configuration as a file (`--validate`, `--dry-run`). The [PubSub page](/docs/protocols/opc-ua/pubsub/) explains the model and the options.
+
+## OPC UA FX
+
+The `fx` commands work with the OPC UA FX model of a server (OPC 10000-81):
+
+```sh
+# AutomationComponents, Assets, FunctionalEntities, ConnectionEndpoints, the ConnectionManager,
+# and findings with the clause they deviate from; --check exits 1 on findings
+opcuactl fx inspect -e opc.tcp://localhost:4840 --check
+
+# Establish one side of a connection from a request file, and close it again
+opcuactl fx connect -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" --request connect.yaml --yes
+opcuactl fx close -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" "ns=2;i=5001" --remove --yes
+
+# The ConnectionConfigurationSets of a ConnectionManager: list, establish and wait
+opcuactl fx cm list -e opc.tcp://localhost:4856
+opcuactl fx cm process -e opc.tcp://localhost:4856 --action establish-enabled Plant/Line1 --wait 30s --yes
+```
+
+`fx cm edit`, `export` and `import` change a set and read or write it as the file of Annex F, and `fx vars` lists, stores and clears the configuration Variables a FunctionalEntity keeps over a power cycle. The [OPC UA FX page](/docs/protocols/opc-ua/uafx/) explains the model.
 
 ## Writes and method calls
 
 <Aside type="caution" title="Writes reach live equipment">
-Run `--dry-run` first. It reads the node's display name, data type, access level and current value and shows what would be written, without writing. Without `--yes`, `write value` asks for confirmation.
+Run `--dry-run` first. It reads the node's display name, data type, access level and current value and shows what would be written, without writing. Every command that changes a server asks on a terminal; in a script it needs `--yes`, or it sends nothing and exits 13.
 </Aside>
 
 ```sh
@@ -340,7 +389,7 @@ opcuactl write value "${CONN[@]}" -n "ns=2;s=Setpoint" --value 42.5 --type doubl
 opcuactl get value "${CONN[@]}" -n "ns=2;s=Setpoint"
 ```
 
-`--type` accepts `bool`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float`, `double`, `string`, `bytes` (base64), `datetime`, `guid`, `nodeid`, `json`, and `ua-json` or `ua-xml` for any data type as an OPC UA JSON or XML Variant. `--yes` skips the prompt for scripts.
+`--type` accepts `bool`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float`, `double`, `string`, `bytes` (base64), `datetime`, `guid`, `nodeid`, `json`, `struct` (plain JSON, encoded by the server's DataTypeDefinition), and `ua-json` or `ua-xml` for any data type as an OPC UA JSON or XML Variant. `write attr` writes other attributes, such as DisplayName, Description or RolePermissions. `--yes` skips the prompt for scripts.
 
 Inspect a method before calling it:
 
@@ -357,7 +406,7 @@ opcuactl call method "${CONN[@]}" --object "ns=2;i=1" --method "ns=2;i=2" \
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | `gds pull check-revocation`: the certificate is not valid |
+| `1` | Findings: `gds pull check-revocation` (the certificate is not valid), `fx inspect --check`, `pubsub config import --validate` or `--dry-run` |
 | `2` | Usage or validation error |
 | `3` | Input file that cannot be read |
 | `4` | Connection or transport failure, also a connection lost during a service, `monitor` or `alarms watch` |
@@ -366,6 +415,7 @@ opcuactl call method "${CONN[@]}" --object "ns=2;i=1" --method "ns=2;i=2" \
 | `7` | Partial success (batch and export operations, `history update-events` and `delete-events` with some failed events) |
 | `8` | Service not supported by the server |
 | `9` | Permission: `Bad_UserAccessDenied`, or the operating system refused |
+| `13` | Safety: a change nobody confirmed (no terminal and no `--yes`); nothing was sent |
 | `130` | Interrupted by Ctrl+C or SIGTERM before a result |
 
 The codes follow the OT Fabric CLI exit-code table since v0.11.0; [docs/exitcodes.md](https://github.com/otfabric/opcuactl/blob/main/docs/exitcodes.md) maps the older ones. `monitor value` exits with code 6 when the server rejected every monitored item; rejected items are reported on stderr while the others keep running. A Bad status from the server exits 6 for `write value`, `call method` and the `history` commands, as does a node that does not exist for `get node`, `browse` and `find`. `ping` exits 4 when the server cannot be reached and 6 when it cannot be browsed, so it works as a health check in scripts and CI. `monitor` and `alarms watch` do not reconnect: a lost connection ends them with exit 4 after printing what arrived. `OPCUACTL_FORMAT` sets the default of `--format`.
@@ -400,12 +450,12 @@ opcuactl serve --listen 127.0.0.1:0 -q
 |---|---|
 | `Demo.Boolean`, `Demo.Int32`, `Demo.Double`, `Demo.String`, `Demo.DateTime`, `Demo.Int32Array` | Read-only values of the common types |
 | `Demo.Counter` | Counts up every `--sim-interval` (default 1 s), for subscriptions |
-| `Demo.Sine` | A sine wave between -1 and 1, historized for `history value` |
-| `Demo.Level` | A writable Double, starting at 50 |
+| `Demo.Sine` | A sine wave between -1 and 1, historized for `history value`, writable history and annotations |
+| `Demo.Level` | A writable Double, starting at 50, whose DisplayName and Description `write attr` can change |
 | `Demo.LevelAlarm` | An exclusive level alarm on `Demo.Level`: High at 80, HighHigh at 95, to acknowledge and shelve with `alarms` |
 | `Demo.Add` | A method of `Demo`: `Add(a, b Int32)` returns the sum |
 
-`Demo` is also an event notifier with an event history of its last 1000 events (the start event and the alarm transitions), writable for `history update-events` and `delete-events`. `--security-policy` offers any policy of the client (default `Basic256Sha256`; `--insecure-no-security` adds None, and `--security-policy None` needs it); every policy without a `--cert` gets a self-signed certificate at start (RSA, ECDSA P-256 and P-384, Ed25519). `--trusted-cert` and `--trust-dir` restrict the clients, and `--user name:password` adds users next to anonymous access (`--allow-anonymous=false` turns that off; an anonymous client then gets `BadIdentityTokenRejected`, and a user name over an unsecured channel is refused). `--log-clients` prints a line on stderr for every connection, session and refused request. The server allows 100 sessions, 1024 subscriptions in all and 64 per session by default (`--max-sessions`, `--max-subscriptions` and `--max-subscriptions-per-session` change them, and it publishes them in its ServerCapabilities), and clients can write attributes other than Value only where a node's WriteMask allows it.
+`Demo` is also an event notifier with an event history of its last 1000 events (the start event and the alarm transitions), writable for `history update-events` and `delete-events`. `--security-policy` offers any policy of the client (default `Basic256Sha256`; `--insecure-no-security` adds None, and `--security-policy None` needs it); every policy without a `--cert` gets a self-signed certificate at start (RSA, ECDSA P-256 and P-384, Ed25519). `--trusted-cert` and `--trust-dir` restrict the clients, and `--user name:password` adds users next to anonymous access (`--allow-anonymous=false` turns that off; an anonymous client then gets `BadIdentityTokenRejected`, and a user name over an unsecured channel is refused). `--log-clients` prints a line on stderr for every connection, session and refused request. The server allows 100 sessions, 1024 subscriptions in all and 64 per session, and 32 operations per request by default (`--max-sessions`, `--max-subscriptions`, `--max-subscriptions-per-session` and `--max-operations` change them, and it publishes them in its ServerCapabilities). It also has the bounds of go-opcua v1.49: subscription lifetimes of at most one hour, about 3 GiB of queued notifications, 1000 connections and a paced handshake rate. Clients can write attributes other than Value only where a node's WriteMask allows it. `--lds` makes it a Local Discovery Server, `--register-with` registers it with one, and `--node-management` lets clients add and delete nodes outside namespace 0. A client certificate issued by a CA needs a current CRL (`--crl`, `--trust-list`) unless `--suppress-revocation-unknown`.
 
 <Aside type="caution" title="For tests only">
 Without a trust list `serve` accepts every client certificate, and users and passwords live on the command line or in the environment. Do not expose it to networks you do not control.
