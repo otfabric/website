@@ -946,7 +946,9 @@
    "commercialLicense": true,
    "url": "https://github.com/o6-automation/o6-python-agpl",
    "repo": "o6-automation/o6-python-agpl",
-   "stars": null,
+   "stars": 7,
+   "forks": 1,
+   "repoCreated": "2026-04-23",
    "historySince": "2026",
    "lastCommit": "2026-11-26",
    "release": {
@@ -1215,7 +1217,7 @@
    ],
    "verified": "2026-12-03",
    "starsAsOf": "2026-11-05",
-   "notes": "An independent, clean implementation of client, server, PubSub and OPC UA FX in pure Go."
+   "notes": "Client, server, PubSub and OPC UA FX in one pure Go module, maintained by OT Fabric."
   },
   {
    "id": "unified-automation",
