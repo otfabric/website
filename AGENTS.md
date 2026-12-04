@@ -1,3 +1,7 @@
+## Organisation standards
+
+This repository follows **otfabric/engineering policy 1.9**, profile **website** (`.otfabric/policy.yaml`, mode `enforce`). Where this file and the organisation standards disagree, this file wins here — say so in your report.
+
 ## Development
 
 When starting the dev server, use background mode:
