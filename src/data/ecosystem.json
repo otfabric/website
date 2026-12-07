@@ -972,12 +972,14 @@
    ],
    "relation": "Python bindings on open62541",
    "maintenance": "active",
-   "notes": "The AGPL source distribution of o6 Python; the o6 package on PyPI is a separate commercial distribution of the same library.",
+   "notes": "The AGPL source distribution of o6 Python; the o6 package on PyPI is a separate commercial distribution of the same library. Interop tested in opcua-interop (since v0.24.0, built from this AGPL source) as a layer over open62541, not as an independent engine.",
    "sources": [
     "https://github.com/o6-automation/o6-python-agpl",
-    "https://pypi.org/project/o6/"
+    "https://pypi.org/project/o6/",
+    "https://github.com/otfabric/opcua-interop/tree/main/adapters/o6-python"
    ],
-   "verified": "2026-12-03"
+   "verified": "2026-12-07",
+   "interop": "opcua-interop"
   },
   {
    "id": "python-opcua",

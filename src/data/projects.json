@@ -1343,7 +1343,7 @@
 			"opc-ua"
 		],
 		"status": "available",
-		"description": "OPC UA reference clients and servers: open62541, Eclipse Milo, async-opcua, UA-.NETStandard (with its GDS), node-opcua and opcua-asyncio.",
+		"description": "OPC UA reference clients and servers: open62541, Eclipse Milo, async-opcua, UA-.NETStandard (with its GDS), node-opcua and opcua-asyncio, plus o6-python, a Python layer over open62541.",
 		"icon": "go-opcua"
 	},
 	{
