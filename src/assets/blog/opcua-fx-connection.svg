@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="IBM Plex Sans, Segoe UI, sans-serif" role="img" aria-label="OPC UA FX in go-opcua: a ConnectionManager calls EstablishConnections on two controllers, each an AutomationComponent with a FunctionalEntity and a ConnectionEndpoint, and their data then flows over PubSub. Below, the six open-source OPC UA stacks the go-opcua client and server are tested against, and the test tiers.">
+  <rect width="720" height="420" fill="#F4F6F8"/>
+  <text x="40" y="44" font-size="15" font-weight="600" fill="#17212B">OPC UA FX in open source</text>
+  <text x="680" y="44" font-size="12" fill="#5A6875" text-anchor="end" font-family="IBM Plex Mono, monospace">go-opcua v1.54.2 · OPC 10000-81 1.00.04</text>
+
+  <!-- ConnectionManager -->
+  <g>
+    <rect x="250" y="68" width="220" height="50" rx="8" fill="#FFFFFF" stroke="#0A7C80" stroke-width="1.5"/>
+    <text x="360" y="89" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="middle">ConnectionManager</text>
+    <text x="360" y="107" font-size="10.5" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, monospace">ConnectionConfigurationSets</text>
+  </g>
+
+  <!-- Method calls -->
+  <g fill="none" stroke="#0A7C80" stroke-width="1.5" stroke-linecap="round">
+    <path d="M290 118 C 290 140, 170 136, 170 156"/>
+    <path d="M430 118 C 430 140, 550 136, 550 156"/>
+  </g>
+  <g fill="#0A7C80"><path d="M165 150 L170 158 L175 150 Z"/><path d="M545 150 L550 158 L555 150 Z"/></g>
+  <g font-size="10" fill="#5A6875" font-family="IBM Plex Mono, monospace">
+    <text x="196" y="138" text-anchor="end">EstablishConnections</text>
+    <text x="524" y="138">EstablishConnections</text>
+  </g>
+
+  <!-- AutomationComponents -->
+  <g>
+    <rect x="40" y="160" width="260" height="104" rx="8" fill="#FFFFFF" stroke="#D9DFE4"/>
+    <text x="56" y="182" font-size="13.5" font-weight="600" fill="#17212B">Controller 1</text>
+    <text x="284" y="182" font-size="10.5" fill="#5A6875" text-anchor="end" font-family="IBM Plex Mono, monospace">AutomationComponent</text>
+    <rect x="56" y="194" width="228" height="56" rx="6" fill="#DCEFEF"/>
+    <text x="68" y="213" font-size="11.5" font-weight="600" fill="#17212B">FunctionalEntity</text>
+    <text x="68" y="230" font-size="10.5" fill="#5A6875">inputs · outputs</text>
+    <rect x="200" y="206" width="76" height="34" rx="5" fill="#FFFFFF" stroke="#0A7C80"/>
+    <text x="238" y="221" font-size="9.5" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, monospace">Connection</text>
+    <text x="238" y="233" font-size="9.5" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, monospace">Endpoint</text>
+  </g>
+  <g>
+    <rect x="420" y="160" width="260" height="104" rx="8" fill="#FFFFFF" stroke="#D9DFE4"/>
+    <text x="436" y="182" font-size="13.5" font-weight="600" fill="#17212B">Controller 2</text>
+    <text x="664" y="182" font-size="10.5" fill="#5A6875" text-anchor="end" font-family="IBM Plex Mono, monospace">AutomationComponent</text>
+    <rect x="436" y="194" width="228" height="56" rx="6" fill="#DCEFEF"/>
+    <rect x="444" y="206" width="76" height="34" rx="5" fill="#FFFFFF" stroke="#0A7C80"/>
+    <text x="482" y="221" font-size="9.5" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, monospace">Connection</text>
+    <text x="482" y="233" font-size="9.5" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, monospace">Endpoint</text>
+    <text x="652" y="213" font-size="11.5" font-weight="600" fill="#17212B" text-anchor="end">FunctionalEntity</text>
+    <text x="652" y="230" font-size="10.5" fill="#5A6875" text-anchor="end">inputs · outputs</text>
+  </g>
+
+  <!-- PubSub data flow -->
+  <g stroke="#2F5D9E" stroke-width="2" stroke-linecap="round" fill="none">
+    <path d="M280 216 L440 216"/>
+    <path d="M440 230 L280 230"/>
+  </g>
+  <g fill="#2F5D9E"><path d="M434 211 L442 216 L434 221 Z"/><path d="M286 225 L278 230 L286 235 Z"/></g>
+  <text x="360" y="208" font-size="10.5" fill="#2F5D9E" text-anchor="middle" font-family="IBM Plex Mono, monospace">PubSub</text>
+  <text x="360" y="250" font-size="10" fill="#5A6875" text-anchor="middle">no session in between</text>
+
+  <!-- Interop strip -->
+  <text x="40" y="296" font-size="11" fill="#5A6875" font-family="IBM Plex Mono, monospace">CLIENT AND SERVER TESTED AGAINST SIX OPEN-SOURCE STACKS</text>
+  <g font-size="11.5" fill="#17212B">
+    <rect x="40" y="306" width="96" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="88" y="323" text-anchor="middle">open62541</text>
+    <rect x="144" y="306" width="104" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="196" y="323" text-anchor="middle">Eclipse Milo</text>
+    <rect x="256" y="306" width="104" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="308" y="323" text-anchor="middle">async-opcua</text>
+    <rect x="368" y="306" width="124" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="430" y="323" text-anchor="middle">UA-.NETStandard</text>
+    <rect x="500" y="306" width="96" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="548" y="323" text-anchor="middle">node-opcua</text>
+    <rect x="604" y="306" width="76" height="26" rx="13" fill="#FFFFFF" stroke="#D9DFE4"/><text x="642" y="323" text-anchor="middle">asyncua</text>
+  </g>
+
+  <!-- Test tiers -->
+  <text x="40" y="362" font-size="11" fill="#5A6875" font-family="IBM Plex Mono, monospace">HOW IT IS HARDENED</text>
+  <g font-size="10" fill="#B35A1F" font-family="IBM Plex Mono, monospace">
+    <text x="40" y="384">unit · conformance · chaos · fuzz · crash · end-to-end · interop · static analysis · security review</text>
+  </g>
+  <text x="680" y="404" font-size="10.5" fill="#5A6875" text-anchor="end">people and AI agents together · MIT</text>
+</svg>

@@ -1,0 +1,141 @@
+---
+title: 'OPC UA FX in open source: go-opcua connects controllers, and you are invited to break it'
+description: go-opcua now implements OPC UA FX (OPC 10000-81 1.00.04) with connections over PubSub and a ConnectionManager, on top of a client and server that cover nearly all of OPC UA. To our knowledge it is the first open-source OPC UA stack to do so. After two weeks of hardening by people and AI agents, we invite the community to use it, test it and break it.
+date: 2026-12-07
+authors: [OT Fabric]
+tags: [announcement, opc-ua, automation, interop, security]
+featured: true
+cover:
+  alt: A ConnectionManager establishes an OPC UA FX connection between two controllers, each an AutomationComponent with a FunctionalEntity and a ConnectionEndpoint, and the data then flows between them over PubSub. Below, the six open-source OPC UA stacks the go-opcua client and server are tested against, open62541, Eclipse Milo, async-opcua, UA-.NETStandard, node-opcua and asyncua, and the test tiers unit, conformance, chaos, fuzz, crash, end-to-end and interop.
+  image: ../../assets/blog/opcua-fx-connection.svg
+  social: ../../assets/blog/social/opcua-fx-connection.png
+---
+
+import Callout from '../../components/Callout.astro';
+import MapLink from '../../components/ecosystem/MapLink.astro';
+
+OPC UA has long connected the shop floor to the systems above it: a SCADA, an MES or a historian opens a session to a controller and reads what it needs. What it did not standardise until recently was how controllers and field devices from different vendors connect *to each other*. That is the job of **OPC UA FX** (Field eXchange, UAFX): a common information model that tells what a device can exchange, connection Methods that set up an exchange between two devices, and a **ConnectionManager** that configures many of those connections at once. The data itself then flows over OPC UA PubSub, with no client session in between.
+
+Today [go-opcua](/projects/go-opcua/) supports OPC UA FX. To our knowledge, it is the first open-source OPC UA stack that establishes OPC UA FX connections and runs a ConnectionManager. And it sits on top of a client and server that cover nearly the whole OPC UA feature set.
+
+## Thank you, OPC Foundation
+
+None of this would exist without the [OPC Foundation](/ecosystem/organizations/opc-foundation/) and the companies in its Field Level Communications initiative. They released the first OPC UA FX specifications, for controller-to-controller exchange, in [November 2022](https://opcfoundation.org/?p=14882), and opened certification for FX controllers in [November 2024](https://opcfoundation.org/?p=20718). This year brought the [V1.00.04 maintenance release](https://opcconnect.opcfoundation.org/2026/09/field-level-communications-corner-september-2026/) on 27 July 2026, which is the version go-opcua implements, a multi-vendor PlugFest at Festo in September, and on 24 November, at SPS in Nuremberg, the [release candidates of the first controller-to-device specifications](https://opcfoundation.org/news/press-releases/opc-ua-fx-extends-unified-industrial-communication-from-controllers-to-field-devices/) for base devices, I/O and motion.
+
+We also want to thank the Foundation for how it publishes. The specifications can be read in full on the [OPC UA Online Reference](https://reference.opcfoundation.org/), the NodeSets come under the MIT license in [UA-Nodeset](https://github.com/OPCFoundation/UA-Nodeset), and the [UA-.NETStandard](https://github.com/OPCFoundation/UA-.NETStandard) reference stack is open source. go-opcua embeds those NodeSets and generates its UAFX types and Method contracts from them, and UA-.NETStandard is one of the stacks every change is tested against. An open-source implementation of a standard this size is only possible when the standard itself is this open.
+
+## What OPC UA FX in go-opcua does
+
+go-opcua implements OPC 10000-81 version 1.00.04, Connecting Devices and Information Model:
+
+- **The information model, read and served.** `uafx.Inspect` reads the UAFX model of any server: its AutomationComponents with health and capabilities, Assets with their nameplate, FunctionalEntities, ConnectionEndpoints and the ConnectionManager. It also reports **findings**, the places where an address space deviates from Part 81, each with its clause. On the server side, `fxserver.AddModel` adds the UAFX and DI models, and `ImportNodeSet` imports a device description with the namespace mapping of Part 6 Annex F.
+- **Connections over PubSub.** A go-opcua server answers EstablishConnections and CloseConnections, and a go-opcua client calls them: verify a FunctionalEntity and its Asset, create a ConnectionEndpoint, write ConfigurationData, and set up and enable the PubSub communication. ControlGroups lock who may change a FunctionalEntity.
+- **A ConnectionManager.** `uafx/fxcm` validates ConnectionConfigurationSets, reads and writes their Annex F file, and establishes, enables, disables and removes their connections on the AutomationComponents. `fxserver.EnableConnectionManager` serves it with its Methods, events and file.
+- **Persistence and recovery.** With a store, an AutomationComponent keeps its persistent ConnectionEndpoints across a restart, and the ConnectionManager keeps its sets, its endpoint records and the journal of its runs. After a restart it re-proves what it recorded, and what it cannot prove it reports rather than closes.
+- **Logs and audit.** The AutomationComponentLog and ConnectionManagerLog record what happened, the connection Methods raise audit events, and every Method has default Roles: EstablishConnections and CloseConnections need ConnectionAdmin.
+
+[opcuactl](/projects/opcuactl/) brings the same work to a terminal with an `fx` command group:
+
+```sh
+# The UAFX model of a server and where it deviates from Part 81; exit 1 on findings, for CI
+opcuactl fx inspect -e opc.tcp://controller:4840 --check
+
+# Establish a connection on an AutomationComponent from a request file
+opcuactl fx connect -e opc.tcp://controller:4840 --ac "ns=2;i=1000" --request connect.yaml --yes
+
+# Drive a ConnectionManager: list, edit and process its sets, back them up as the Annex F file
+opcuactl fx cm list    -e opc.tcp://cm:4856
+opcuactl fx cm process -e opc.tcp://cm:4856 --action establish-enabled Plant/Line1 --wait 30s --yes
+opcuactl fx cm export  -e opc.tcp://cm:4856 --out sets.bin
+```
+
+The [OPC UA FX guide](/docs/protocols/opc-ua/uafx/) walks through all of it.
+
+## Nearly all of OPC UA, in one library
+
+OPC UA FX builds on the rest of OPC UA, and so does go-opcua. One MIT-licensed module with no native dependencies holds the client, the server and PubSub:
+
+| Area | What go-opcua covers |
+|---|---|
+| Transports | UA-TCP with OPC UA Binary, `opc.https` and `opc.wss`, UA JSON over HTTPS and WebSockets, reverse connect |
+| Security | RSA policies, ECC policies on NIST, Brainpool, curve25519 and curve448 curves, anonymous, username, X.509 and issued-token identities, trust lists with revocation |
+| Services | Attribute, View, Method, Query, NodeManagement, subscriptions with Republish and TransferSubscriptions, triggering, deadbands |
+| Events and alarms | Event filters, and Alarms and Conditions with acknowledge, confirm, shelving, the 1.05 suppress, silence and latch Methods, alarm groups and metrics |
+| History | Raw, modified, at-time and processed reads, HistoryUpdate, historical events, with a built-in historian or your own provider |
+| PubSub | UADP and JSON over UDP, raw Ethernet, MQTT 3.1.1 and 5.0 and AMQP 1.0, message security and a Security Key Service |
+| Discovery and certificates | Local Discovery Server with mDNS, GDS push and pull, roles, file transfer, NodeSet import, server diagnostics |
+| OPC UA FX | The information model, connections, ControlGroups and a ConnectionManager, with persistence |
+
+The comparison with other stacks is in go-opcua's [comparison](https://github.com/otfabric/go-opcua/blob/main/docs/comparison.md). "Nearly all" is meant literally: what is missing is listed under [Not done yet](#not-done-yet) below.
+
+## Built to run, not only to demo
+
+A protocol library ends up inside someone else's product, so the parts around the protocol matter as much as the protocol. go-opcua's API has them built in:
+
+- **Pluggable logging**, silent by default. It uses the standard `slog` logger and writes nothing until you give it one. It never logs a session's AuthenticationToken, keys, passwords or identity tokens.
+- **Metrics hooks** on the client and the server, called before a request, on its response, on an error and on a timeout, ready to feed Prometheus, statsd or anything else.
+- **Security events for your SIEM.** A security observer on the server, the client and the PubSub runtime reports typed events: channels opened and refused, certificates accepted with a warning, sessions, identity tokens rejected, each authorization decision with the check that decided it, limits reached and PubSub messages dropped. Each event carries correlation keys for the connection, the channel, the session and the request, and never a secret. Delivery goes through a bounded queue, so a slow consumer never slows the server.
+- **OPC UA audit events** and session and connection observers, for what a server records about its clients.
+- **Authentication and authorization hooks.** Plug in your own username, issued-token and client-certificate validators, map identities to Roles, and decide access with your own AccessController or the built-in role-based one. PubSub actions have an authorizer of their own.
+- **Durable stores** behind interfaces for certificate push management, the RoleSet, the PubSub configuration, the Security Key Service and UAFX connections.
+- **Bounded and isolated.** `context.Context` on every call, resource limits for what a client may ask of a server, and application callbacks that cannot take the library down: a callback that fails never grants access, and the operation it was called for fails on its own.
+
+The [observability guide](https://github.com/otfabric/go-opcua/blob/main/OBSERVABILITY.md) and the [server guide](https://github.com/otfabric/go-opcua/blob/main/docs/server-guide.md) document each of them.
+
+## Two weeks of hardening, by people and agents together
+
+The UAFX information model landed in go-opcua v1.36.0 on 23 November. What followed was two weeks of hardening of the whole stack, not only of FX, done the way all of OT Fabric is built: by people and AI agents working together. Agents wrote code and tests and ran security reviews. People set the direction, read the results and decided what ships. In those two weeks the stack went from v1.36.0 to v1.54.2 in 28 releases, and six security advisories were found, fixed and closed.
+
+These are the gates and processes behind it. Most of them run in CI on every pull request:
+
+| Process | What it means in go-opcua |
+|---|---|
+| Unit tests | On Go 1.26 and 1.27, with the race detector; at least 90 % statement coverage per package and 94 % for the whole library |
+| Conformance | The client against an in-process server over a secure channel, with a check that fails when an exported method or option is exercised by no test |
+| Chaos | Faults injected into running sessions, channels, PubSub and UAFX: bit flips, replayed, lost and reordered chunks, broker failures, key rotation. Every run logs the seed that replays it |
+| Fuzz | 112 fuzz targets, from the binary, JSON and XML decoders to certificates, mDNS, PubSub messages and the UAFX arguments, run in CI |
+| Crash | A process on a file store killed at each failure window and restarted, to prove that persistent connections survive |
+| End-to-end | Client against server, PubSub server to server over UDP, MQTT, AMQP and Ethernet |
+| Interop | Every applicable direction against six open-source stacks, on every pull request |
+| Static analysis | golangci-lint with staticcheck and go vet, and govulncheck for known vulnerabilities in dependencies |
+| API stability | The exported API is checked against the last release, and generated code against its generator |
+| Security reviews | Agentic security reviews, with findings handled as GitHub security advisories |
+
+The test code is larger than the library itself.
+
+## Tested against the open-source OPC UA stacks
+
+[opcua-interop](/projects/opcua-interop/) packages six independent open-source OPC UA stacks as containers behind one contract: [open62541](https://github.com/open62541/open62541) (C), [Eclipse Milo](https://github.com/eclipse-milo/milo) (Java), [async-opcua](https://github.com/FreeOpcUa/async-opcua) (Rust), the OPC Foundation's [UA-.NETStandard](https://github.com/OPCFoundation/UA-.NETStandard) (C#), [node-opcua](https://github.com/node-opcua/node-opcua) (TypeScript) and [opcua-asyncio](https://github.com/FreeOpcUa/opcua-asyncio) (Python). The go-opcua client runs against each of their servers, and each of their clients against the go-opcua server. Over 1,600 capability checks pass in those ledgers today, and every check that a peer does not support is recorded with its reason. Interop found defects no Go-to-Go test could show, among them an RSA-OAEP block size, the first sequence number of a channel and key swaps on renewal, and all of them are fixed.
+
+<Callout type="note" title="What we do not claim">
+None of the six stacks in opcua-interop implements OPC UA FX, so the FX support of go-opcua is tested against go-opcua itself: unit, end-to-end, crash, chaos and fuzz tests, with every RSA and ECC security policy. go-opcua claims none of the profiles of OPC 10000-84, has not been through OPC Foundation certification, and makes no claim of it. Inspect's findings are a check of the model, not a conformance test.
+</Callout>
+
+## Not done yet
+
+- **Controller-to-device.** The C2D specifications for base devices, I/O and motion are release candidates. We will follow them as they are published.
+- **QoS and TSN.** UAFX QoS delivery is best effort: the QoS configuration of both sides is validated, but not enforced, and raw Ethernet PubSub has no TSN scheduling.
+- **The ConnectionManager** does not ask a GDS, resolve AliasNames or generate a PubSub configuration from the flows.
+- **Elsewhere in OPC UA**, the OpenAPI mapping of the UA JSON services is not implemented, and go-opcua does not run on bare-metal microcontrollers.
+
+The full list is in [LIMITATIONS.md](https://github.com/otfabric/go-opcua/blob/main/LIMITATIONS.md).
+
+## Use it, test it, break it
+
+This is an open invitation to the OPC UA community. Point `opcuactl fx inspect` at your controller and tell us what it finds. Connect go-opcua to the stack you know best and send us what fails. Try to break the server: malformed messages, hostile clients, a ConnectionManager restarted at the worst moment. And if you build an OPC UA FX implementation, open source or not, we would like to test against it.
+
+```sh
+# Install opcuactl
+curl -fsSL https://get.otfabric.io/opcuactl | sh
+
+# Or add the library to your module
+go get github.com/otfabric/go-opcua@latest
+```
+
+Report bugs as [GitHub issues](https://github.com/otfabric/go-opcua/issues), and vulnerabilities privately to [security@otfabric.io](mailto:security@otfabric.io). Everything is MIT-licensed: [go-opcua](https://github.com/otfabric/go-opcua), [opcuactl](https://github.com/otfabric/opcuactl) and [opcua-interop](https://github.com/otfabric/opcua-interop).
+
+## Who else implements OPC UA
+
+Fifteen OPC UA implementations are on the [ecosystem map](/ecosystem/implementations/?protocol=opc-ua), open-source and commercial, with language, licence and latest release.
+
+<MapLink protocol="opc-ua" title="Explore OPC UA on the ecosystem map" />
