@@ -1188,12 +1188,12 @@
    "stars": 0,
    "repoCreated": "2026-03-10",
    "historySince": "2026",
-   "lastCommit": "2026-12-03",
+   "lastCommit": "2026-12-06",
    "release": {
-    "version": "v1.49.1",
-    "date": "2026-12-02",
+    "version": "v1.54.2",
+    "date": "2026-12-04",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.49.1.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.54.2.info"
    },
    "roles": [
     "client",
@@ -1215,7 +1215,7 @@
    "sources": [
     "https://github.com/otfabric/go-opcua"
    ],
-   "verified": "2026-12-03",
+   "verified": "2026-12-07",
    "starsAsOf": "2026-11-05",
    "notes": "Client, server, PubSub and OPC UA FX in one pure Go module, maintained by OT Fabric."
   },
@@ -1236,12 +1236,16 @@
     "server"
    ],
    "maintenance": "n/a",
-   "notes": "Client and server SDKs for C, C++ and .NET.",
+   "notes": "Client and server SDKs for C, C++ and .NET, with a commercial OPC UA FX SDK for C++.",
    "sources": [
     "https://www.unified-automation.com/",
-    "https://www.unified-automation.com/products/client-sdk.html"
+    "https://www.unified-automation.com/products/client-sdk.html",
+    "https://documentation.unified-automation.com/uasdkcpp/2.0.1/html/L1OpcUaFxSdkIntroduction.html"
    ],
-   "verified": "2026-10-18"
+   "verified": "2026-12-07",
+   "capabilities": [
+    "OPC UA FX"
+   ]
   },
   {
    "id": "prosys",
