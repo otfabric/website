@@ -1,6 +1,6 @@
 ---
 title: Testing and interop
-description: Test PROFINET IO code on a real Layer 2 network against independent implementations with profinet-interop (rt-labs p-net, pnio-rs, profinet-py, pnio-dcp, umrp, Microchip MRP, Net-SNMP, Wireshark and scapy), and see what go-profinet and profinetctl have and have not been validated against.
+description: Test PROFINET IO code on a real Layer 2 network against independent implementations with profinet-interop (rt-labs p-net, pnio-rs, profinet-py, profinet-rs, pnio-dcp, umrp, Microchip MRP, Net-SNMP, Wireshark and scapy), and see what go-profinet and profinetctl have and have not been validated against.
 sidebar:
   label: Testing and interop
   order: 3
@@ -16,22 +16,23 @@ Interoperability between implementations does not establish conformance: they ca
 
 ## profinet-interop
 
-profinet-interop v0.8.0 (container contract 1.3) packages:
+profinet-interop v0.20.0 (container contract 1.8) packages:
 
 | Adapter | Implementation | Version | Licence | Role | go-profinet tested as |
 |---|---|---|---|---|---|
 | `pnet` | [rt-labs p-net](https://github.com/rtlabs-com/p-net) (C) | `ea5e554` (2023-11-10) | GPL-3.0-only or commercial | IO-Device | IO-Controller, DCP requester, LLDP agent |
-| `pnio-rs` | [pnio-rs](https://github.com/core-engineering/pnio-rs) (Rust) | v0.1.0 | MIT OR Apache-2.0 | IO-Device | IO-Controller, DCP requester |
+| `pnio-rs` | [pnio-rs](https://github.com/core-engineering/pnio-rs) (Rust) | v0.2.0 | MIT OR Apache-2.0 | IO-Device | IO-Controller, DCP requester |
 | `profinet-py` | [profinet-py](https://github.com/f0rw4rd/profinet-py) (Python) | 0.6.6 | GPL-3.0-only or commercial | IO-Controller, DCP tool | IO-Device, DCP responder |
+| `profinet-rs` | [profinet-rs](https://github.com/pasrom/profinet-rs) (Rust), a port of profinet-py | 0.6.0 `c9b6f15` (main, after v0.6.0) | GPL-3.0-only | IO-Controller, DCP tool | IO-Device, DCP responder |
 | `pnio-dcp` | [pnio-dcp](https://gitlab.com/pyshacks/pnio_dcp) (Python) | 1.2.0 | MIT | DCP tool | DCP responder |
 | `umrp` | [umrp](https://github.com/giometti/umrp) (C, user space) | v4.0 | GPL-2.0 | MRP ring node | MRP manager, client and automatic manager |
 | `mrp` | [microchip-ung/mrp](https://github.com/microchip-ung/mrp) (C, on the kernel's bridge MRP) | `177717e` | GPL-2.0 | MRP ring node | MRP manager, client and automatic manager |
 | `netsnmp` | [Net-SNMP](https://www.net-snmp.org) manager | 5.9.3 | BSD-style | SNMP manager | SNMP agent of the IO-Device |
-| `scapy`, `tshark` | scapy contrib pnio, Wireshark tshark | 2.6.1, 4.0.17 | GPL-2.0 | Decoders | Every capture |
+| `scapy`, `tshark` | scapy contrib pnio, Wireshark tshark | 2.8.0, 4.4.19 | GPL-2.0 | Decoders | Every capture |
 
-The p-net tree is the last complete public GPLv3 snapshot: since 2024 the public branch of p-net is an evaluation version without build files, ports or sample application. That tree predates p-net's v1.0.2 security fixes, so it is a lab oracle for isolated test networks only. Two candidates were evaluated and not used: profinet-python (no licence, and a Connect that compliant devices reject) and the PI Community Stack (members only, under an agreement that forbids combining it with copyleft code).
+The p-net tree is the last complete public GPLv3 snapshot: since 2024 the public branch of p-net is an evaluation version without build files, ports or sample application. That tree predates p-net's v1.0.2 security fixes, so it is a lab oracle for isolated test networks only. profinet-rs is not an independent engine: its wire behaviour follows profinet-py and its golden vectors are generated with profinet-py, so its image reports `independentEngine: false` and `derivedFrom: profinet-py`. It is a peer for what it does differently: one ExpectedSubmoduleBlockReq per slot, a submodule without process data as a zero-length input, IOCS placement, RejectDCPsetRequests in the IO AR and the Device-Access AR, and parameterisation records before PrmEnd. Its libpcap reads return only when a later frame arrives on a quiet veth network, so the adapter sends a frame to its own MAC every 20 ms and every result reports it as `captureTick`. A `pnet-profile` variant of p-net, extended by OT Fabric to pass profile records 0xB000 to 0xBFFF to the application, tests profile records; it is not counted as independent. Two candidates were evaluated and not used: profinet-python (no licence, and a Connect that compliant devices reject) and the PI Community Stack (members only, under an agreement that forbids combining it with copyleft code).
 
-Every upstream is pinned in [versions.yaml](https://github.com/otfabric/profinet-interop/blob/main/versions.yaml). No reference image is published: most of the implementations are GPL, so every user builds the images from upstream. Since v0.7.0 the matrix is also written as `matrix/interop-result-v1.json`, the organisation's result format, and since v0.8.0 `make interop` runs a small cross-stack self-test between chosen adapters: DCP Identify, Get and Set NameOfStation of every DCP tool against every IO-Device, and Connect, cyclic data and I&M0 of every IO-Controller against every IO-Device, each pair on its own bridge network. A weekly workflow compares each pin with its latest upstream release, builds and smoke-tests a candidate, and keeps an issue open while any pin is behind; pins are never moved automatically.
+Every upstream is pinned in [versions.yaml](https://github.com/otfabric/profinet-interop/blob/main/versions.yaml). No reference image is published: most of the implementations are GPL, so every user builds the images from upstream. Since v0.7.0 the matrix is also written as `matrix/interop-result-v1.json`, the organisation's result format, and since v0.8.0 `make interop` runs a small cross-stack self-test between chosen adapters: DCP Identify, Get and Set NameOfStation of every DCP tool against every IO-Device, and Connect, cyclic data and I&M0 of every IO-Controller against every IO-Device, each pair on its own bridge network. A daily workflow compares each pin with its latest upstream release, builds and smoke-tests a candidate, and keeps an issue open while any pin is behind; pins are never moved automatically.
 
 ## Running the reference stacks
 
@@ -69,19 +70,21 @@ go-profinet's Interop workflow runs on pull requests, pushes to main and weekly;
 
 | Peer | go-profinet as | Pass | Fail | n/a | Peer deviation |
 |---|---|---:|---:|---:|---:|
-| rt-labs p-net | IO-Controller, DCP requester, LLDP agent | 56 | 0 | 1 | 0 |
+| rt-labs p-net | IO-Controller, DCP requester, LLDP agent | 76 | 0 | 1 | 1 |
+| p-net, profile-records variant | IO-Controller | 16 | 0 | 0 | 0 |
 | pnio-rs | IO-Controller, DCP requester | 13 | 0 | 3 | 0 |
-| profinet-py | IO-Device, DCP responder | 32 | 0 | 1 | 3 |
+| profinet-py | IO-Device, DCP responder | 59 | 0 | 1 | 1 |
+| profinet-rs | IO-Device, DCP responder | 32 | 0 | 1 | 1 |
 | pnio-dcp | DCP responder | 8 | 0 | 0 | 0 |
 | umrp | MRP manager, client and automatic manager | 32 | 0 | 0 | 2 |
 | microchip-ung/mrp | MRP manager, client and automatic manager | 31 | 0 | 1 | 0 |
 | Net-SNMP | SNMP agent of the IO-Device | 29 | 0 | 0 | 0 |
-| scapy and tshark | Decoder of every capture | 47 | 0 | 0 | 9 |
-| **Total** | | **248** | **0** | **6** | **14** |
+| scapy and tshark | Decoder of every capture | 59 | 0 | 0 | 9 |
+| **Total** | | **355** | **0** | **7** | **14** |
 
-These are the results of go-profinet v0.6.0 against profinet-interop v0.6.0, the latest recorded in go-profinet's INTEROPERABILITY.md; v0.7.0 and v0.8.0 changed the result format, the contract's capability document and the own image, not the references.
+These are the results of go-profinet v0.32.0 against profinet-interop v0.18.0, the latest matrix (45 test runs, 2026-12-08). Compared with the previous matrix by stable ID, no outcome changed and none was removed; the 38 new rows are profinet-rs's. v0.19.0 moved pnio-rs to v0.2.0 and v0.20.0 declared its LLDP: go-profinet's new checks of its DCP Get, Set NameOfStation, Signal and ResetToFactory, its LLDP and its PDEV records pass in local runs and join the matrix when it is next regenerated.
 
-The n/a are limits of the peers: pnio-rs has no diagnosis records and no DCP Set, p-net and pnio-rs refuse re-parameterization in data exchange, profinet-py ignores a GSDML's UsedInSlots, and the kernel flushes its forwarding table where the mrp adapter cannot observe it. The deviations are profinet-py's I&M1 write with a block two octets too long, umrp's automatic manager reclaiming the manager role as a client, and decoder limits. The full matrix, feature by feature with the evidence of each check, is [MATRIX.md](https://github.com/otfabric/profinet-interop/blob/v0.6.0/docs/MATRIX.md), summarized in go-profinet's [FEATURE-STATUS.md](https://github.com/otfabric/go-profinet/blob/main/docs/FEATURE-STATUS.md).
+The n/a are limits of the peers: pnio-rs has no diagnosis records, and v0.1.0, the version in the matrix, had no DCP Get or Set; p-net and pnio-rs refuse re-parameterization in data exchange; profinet-py ignores a GSDML's UsedInSlots; go-profinet's IO-Device does not serve the RecordOutputDataObjectElement (0x8029) that profinet-rs reads before it drives outputs; and the kernel flushes its forwarding table where the mrp adapter cannot observe it. The deviations are p-net's answer without a PNIOStatus to a read in an API it does not have, profinet-py's I&M1 write with a block two octets too long, profinet-rs's Control/Signal with a duration as SignalValue where Wireshark knows only 0x0100 (Flash Once), umrp's automatic manager reclaiming the manager role as a client, and decoder limits. The full matrix, feature by feature with the evidence of each check, is [MATRIX.md](https://github.com/otfabric/profinet-interop/blob/v0.20.0/docs/MATRIX.md), summarized in go-profinet's [FEATURE-STATUS.md](https://github.com/otfabric/go-profinet/blob/main/docs/FEATURE-STATUS.md).
 
 ```sh
 make interop-images   # clones otfabric/profinet-interop and builds its images

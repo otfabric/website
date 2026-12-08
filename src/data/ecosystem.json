@@ -7418,12 +7418,12 @@
    "repo": "otfabric/go-profinet",
    "stars": 0,
    "historySince": "2026",
-   "lastCommit": "2026-11-07",
+   "lastCommit": "2026-12-08",
    "release": {
-    "version": "v0.7.0",
-    "date": "2026-11-05",
+    "version": "v0.33.0",
+    "date": "2026-12-08",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-profinet/@v/v0.7.0.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-profinet/@v/v0.33.0.info"
    },
    "roles": [
     "IO-Controller",
@@ -7443,12 +7443,12 @@
    "emerging": true,
    "otfabric": true,
    "package": "https://pkg.go.dev/github.com/otfabric/go-profinet",
-   "notes": "IO-Controller and IO-Device with no dependencies outside the standard library: DCP requester and responder, LLDP, connectionless DCE/RPC, records, I&M0-4, diagnosis, alarms, shared device, device access ARs, MRP client and manager on multiport devices, a read-only SNMP agent and GSDML parsing, validation and generation. Raw Ethernet on Linux, macOS and Windows, and a virtual Ethernet for tests. Conformance class A features without IRT. Not certified by PI. Tested against p-net, pnio-rs, profinet-py and pnio-dcp.",
+   "notes": "IO-Controller and IO-Device with no dependencies outside the standard library: DCP requester and responder, LLDP, connectionless DCE/RPC, records, I&M0-4, diagnosis, alarms, shared device, device access ARs, MRP client and manager on multiport devices, a read-only SNMP agent and GSDML parsing, validation and generation. Raw Ethernet on Linux, macOS and Windows, and a virtual Ethernet for tests. Conformance class A features without IRT. Not certified by PI. Tested against p-net, pnio-rs, profinet-py, profinet-rs and pnio-dcp.",
    "sources": [
     "https://github.com/otfabric/go-profinet",
     "https://proxy.golang.org/github.com/otfabric/go-profinet/@latest"
    ],
-   "verified": "2026-11-07",
+   "verified": "2026-12-08",
    "starsAsOf": "2026-11-05"
   },
   {
@@ -7509,12 +7509,12 @@
    "stars": 7,
    "forks": 1,
    "historySince": "2026",
-   "lastCommit": "2026-10-28",
+   "lastCommit": "2026-12-05",
    "release": {
-    "version": "0.1.0",
-    "date": "2026-08-31",
+    "version": "0.2.0",
+    "date": "2026-12-05",
     "source": "crates.io",
-    "url": "https://crates.io/crates/pnio/0.1.0"
+    "url": "https://crates.io/crates/pnio/0.2.0"
    },
    "roles": [
     "IO-Device"
@@ -7522,18 +7522,19 @@
    "capabilities": [
     "RT_CLASS_1",
     "DCP",
+    "LLDP",
     "GSDML"
    ],
    "interop": "profinet-interop",
    "maintenance": "active",
    "emerging": true,
    "package": "https://crates.io/crates/pnio",
-   "notes": "A young pure Rust IO-Device for Linux with PREEMPT_RT, conformance class A, tested by its author against an S7-1500. One AR, RT class 1, channel diagnosis, I&M0-3 and GSDML generation from a Rust device description; DCP Identify and Set IP only, no LLDP. Not certified by PI.",
+   "notes": "A young pure Rust IO-Device for Linux with PREEMPT_RT, conformance class A, tested by its author against an S7-1500. One AR, RT class 1, channel diagnosis, I&M0-3 and GSDML generation from a Rust device description. Since 0.2.0 it answers DCP Get, Set NameOfStation, Signal and ResetToFactory, and sends LLDP with the PDEV records. Not certified by PI.",
    "sources": [
     "https://github.com/core-engineering/pnio-rs",
     "https://crates.io/api/v1/crates/pnio"
    ],
-   "verified": "2026-11-07",
+   "verified": "2026-12-08",
    "starsAsOf": "2026-10-29"
   },
   {
@@ -7764,7 +7765,7 @@
    "repo": "pasrom/profinet-rs",
    "stars": 0,
    "historySince": "2026",
-   "lastCommit": "2026-10-07",
+   "lastCommit": "2026-12-01",
    "release": {
     "version": "v0.6.0",
     "date": "2026-10-07",
@@ -7784,13 +7785,15 @@
     "profinet-py"
    ],
    "relation": "Rust port",
+   "interop": "profinet-interop",
    "maintenance": "active",
    "emerging": true,
-   "notes": "A Rust port of profinet-py for bench and commissioning work, checked byte for byte against profinet-py's frames: DCP, DCE/RPC over UDP or raw Layer 2, records, cyclic RT_CLASS_1 IO, I&M, diagnosis and alarms, with explicit arming before it drives any output. Not published to crates.io.",
+   "notes": "A Rust port of profinet-py for bench and commissioning work, checked byte for byte against profinet-py's frames: DCP, DCE/RPC over UDP or raw Layer 2, records, cyclic RT_CLASS_1 IO, I&M, diagnosis and alarms, with explicit arming before it drives any output. It differs from profinet-py in one ExpectedSubmoduleBlockReq per slot, zero-length inputs for submodules without IO data, RejectDCPsetRequests and response matching. profinet-interop tests it as a derived peer, not an independent engine, at a commit of main after v0.6.0. Not published to crates.io.",
    "sources": [
-    "https://github.com/pasrom/profinet-rs"
+    "https://github.com/pasrom/profinet-rs",
+    "https://github.com/otfabric/profinet-interop/blob/main/versions.yaml"
    ],
-   "verified": "2026-11-07",
+   "verified": "2026-12-08",
    "starsAsOf": "2026-10-29"
   },
   {
