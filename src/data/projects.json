@@ -1466,7 +1466,7 @@
 			"profinet"
 		],
 		"status": "available",
-		"description": "Independent PROFINET references in containers: rt-labs p-net and pnio-rs as IO-Devices, profinet-py as IO-Controller, pnio-dcp, two MRP ring nodes, Net-SNMP, and Wireshark and scapy as decoders.",
+		"description": "Independent PROFINET references in containers: rt-labs p-net and pnio-rs as IO-Devices, profinet-py and its Rust port profinet-rs as IO-Controllers, pnio-dcp, two MRP ring nodes, Net-SNMP, and Wireshark and scapy as decoders.",
 		"icon": "go-profinet"
 	},
 	{
