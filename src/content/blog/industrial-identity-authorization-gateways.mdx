@@ -1,0 +1,157 @@
+---
+title: 'Identity, authorization and trust across gateways'
+description: An authenticated connection tells a device which system is on the other end, not who asked for the command or whether they were allowed to. This post follows identity from operators, applications and AI agents through control systems, gateways and brokers to industrial devices, compares how OPC UA, IEC 62351-8, Modbus, IEEE 2030.5, OCPP and MQTT handle authorization, and shows where trust has to be re-established.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, software-architecture, gateways]
+cover:
+  alt: An operator command passes from an operator through a control system and a gateway to a device. The operator is a person, the control system sees an application, the gateway a certificate and the device only an address. Who asked is known for the first three hops and lost at the device.
+  image: ../../assets/blog/security-series/cover-identity-gateways.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+A dispatcher clicks "open" on a breaker. The control system checks that the dispatcher is signed in and has the right role. It sends a DNP3 command over TLS to a station gateway, which forwards it with Secure Authentication to an outstation, which pulses an output.
+
+Every hop in that chain is authenticated. The outstation verified the command's authentication code; the gateway verified the control system's certificate. And yet the outstation has no idea who the dispatcher is. It knows a key number. If the gateway had been compromised, or simply misconfigured, the outstation would have accepted the same command just as readily.
+
+The <SeriesLink to="industrial-secure-channels-secure-messages">previous post</SeriesLink> was about protecting a connection and a message. This post is about the identity behind them, and asks: **where does trust originate, where does it terminate, and where does it need to be re-established?**
+
+<SeriesNav current="industrial-identity-authorization-gateways" />
+
+## Four questions about one command
+
+The hub introduced the running thread of the series. It helps to make it concrete, because the four questions are answered by different mechanisms, often in different systems.
+
+![Four separate questions about one command. Authenticated: is the sender who it claims to be? Answered by certificates, keys and tokens. Authorized: may this identity perform this operation on this point now? Answered by policy at an enforcement point. Executed: did the device actually carry it out? Answered by the protocol response and a read-back. Safe: was it the right thing for the process? Answered by interlocks, protection and people.](../../assets/blog/security-series/four-questions.svg)
+
+**Authenticated** is a property of a connection or a message. It is where most protocol security work has gone, and the previous post covered it.
+
+**Authorized** is a decision: this identity may perform this operation, on this object, now. It needs an identity specific enough to decide about, a policy, and a place where the policy is enforced.
+
+**Executed** is a fact about the device. As the <a href="/blog/industrial-protocol-write-control-semantics/">first series showed for writes and controls</a>, a protocol response often means "accepted", not "done".
+
+**Safe** is a property of the process. A correctly authorized, correctly executed command can still be the wrong one. Interlocks, protection functions and operating procedures answer that question; no protocol does.
+
+Security mechanisms are often evaluated on the first question alone. Most real incidents involve the other three.
+
+## What a device can know about who is asking
+
+Industrial protocols carry three different kinds of identity, and many carry none.
+
+**Device and application identity.** Most modern security profiles authenticate the system on the other end, usually with an X.509 certificate. OPC UA uses an application instance certificate for every client and server. IEEE 2030.5 derives a device's identifiers, the LFDI and SFDI, from a hash of its certificate, so the certificate is the identity. CIP Security, BACnet Secure Connect and Modbus/TCP Security authenticate devices with certificates, and CIP Security also with pre-shared keys. OCPP identifies a charging station by a password or a client certificate, depending on the security profile.
+
+**User identity.** Fewer protocols carry the identity of a person or a service account on top of the device identity. OPC UA does it explicitly: after the secure channel is established, the session is activated with a user identity token, which can be anonymous, a user name and password, a certificate, or an issued token from an external identity provider. CIP Security has a user authentication profile based on OpenID Connect. DNP3 Secure Authentication has users, each with its own update key, although many deployments use a single default user. OpenADR 3 identifies clients with OAuth 2.0 client credentials, which identify a system rather than a person.
+
+**Roles.** IEC 62351-8 defines role-based access control for power systems. A role, such as viewer, operator or engineer, is bound to an identity through a certificate extension, an attribute certificate or a token, and a device can check the role before executing an operation. Modbus/TCP Security takes a similar approach: a role is carried in the client's certificate, and what that role may do is left to the device. OPC UA maps identities to roles and lets a server set permissions per role on individual nodes of its address space.
+
+**No identity at all.** Classic Modbus, Siemens S7comm, PROFINET real-time traffic, CAN and CANopen, and plain BACnet/IP carry no authenticated identity. A KNX Data Secure telegram proves that its sender holds the group key, which is a membership, not an identity. In these protocols, anything that can send a valid frame is, as far as the device knows, authorized.
+
+<Callout title="A certificate is not a person">
+Device authentication answers "which machine?". Many protocols stop there. When the next post or a product claim says a protocol "supports authentication", ask whose identity it authenticates, and whether that identity is specific enough for the decision you need to make.
+</Callout>
+
+## Where authorization actually happens
+
+Even when an identity is available, the protocol rarely decides what it may do. Authorization models range from detailed to absent.
+
+- **OPC UA** has the most complete model in this series: roles, permissions per node and per operation (read, write, browse, call a method), and identity mapping rules for assigning roles to users and applications. A server still has to be configured with sensible permissions.
+- **IEC 62351-8** defines roles and how to carry them, and a set of predefined rights. Enforcement happens in the device or in the application that receives the role.
+- **Modbus/TCP Security** carries a role and explicitly leaves the authorization rules to the implementation.
+- **IEEE 2030.5** servers keep track of which LFDIs may access which resources, and the specification does not require fine-grained access control lists on resources.
+- **MQTT brokers** in Sparkplug B deployments authorize by topic: a broker access list can restrict an edge node to its own topics. The Sparkplug specification gives this as non-normative guidance.
+- **OCPP** authorizes the charging station as a whole. Driver authorization through ID tokens is a business function of the protocol, not access control on the station's operations.
+
+The pattern is consistent: protocols define how to carry an identity much more often than what that identity may do. Authorization is mostly left to the device and to the systems around it, which is a reasonable division of labour, as long as somebody actually does it.
+
+## Where trust terminates
+
+Real OT systems are chains: control centres, front-end processors, station gateways, protocol converters, historians, brokers, cloud services and, increasingly, AI agents and the tools they call. Every link in the chain terminates the protection and the identity of the previous one, and presents its own to the next.
+
+![Operating a breaker. The operator signs in to the control system with a personal account. The control system talks DNP3 to a station gateway over TLS with a certificate that identifies the control system, not the operator. The gateway forwards the command to the outstation with Secure Authentication under one shared user number. The breaker controller finally sees a pulse on an output. Each hop narrows what the next system knows about who asked.](../../assets/blog/security-series/identity-path.svg)
+
+Two things happen at each hop.
+
+**Identity narrows.** The control system knows the dispatcher, the role and the session. The gateway knows the control system. The outstation knows a key number. The breaker knows an output. The identity that the next hop sees is the identity of the previous hop, not of the originator.
+
+**Authority accumulates.** To forward commands for everyone, the gateway needs the authority to send any command that anyone might send. It becomes what security engineers call a confused deputy: a component that acts with its own broad privileges on behalf of callers who individually have narrower ones. A request that the gateway should have refused, it can still execute, because the downstream device trusts the gateway, not the caller.
+
+This is not a flaw in any protocol. It is the structure of the system. A protocol converter from OPC UA to Modbus cannot pass the OPC UA user to the Modbus device, because Modbus has nowhere to put it.
+
+## Re-establishing trust
+
+There are five ways to deal with a hop where identity is lost, and robust systems use several.
+
+**1. Authorize where the identity is still known.** The most specific decision has to be made at the last point that knows who asked. In the breaker example that is the control system; in the AI agent example it is the gateway or the MCP server, whichever still knows the user, the agent and the scope. Later hops cannot make that decision; they can only make coarser ones.
+
+**2. Carry the identity further, where the protocol allows it.** OPC UA sessions can carry a user token, IEC 62351-8 roles can travel in certificates or tokens, and DNP3 Secure Authentication supports multiple users. A gateway between two such protocols can map identities, instead of replacing them with its own. Where the downstream protocol has no place for an identity, this option does not exist.
+
+**3. Constrain what each hop may forward.** A gateway that only needs to write three registers on one inverter should be able to write those three registers, within a range, at a limited rate, and nothing else. This is the coarse authorization that later hops can still do, and it limits what a compromised upstream system, or a compromised gateway, can achieve.
+
+**4. Verify the effect.** Authorized is not executed. Read back the value, watch for the state change, compare with the expected outcome. Many control models already include this, such as select-before-operate with a termination report in IEC 61850; others leave it to the application.
+
+**5. Record who asked.** If the identity is lost on the wire, it must not be lost in the logs. The system that made the authorization decision should record the originator, the decision and the outcome, so that a command seen at the device can be traced back to a person or a service.
+
+## The AI agent example
+
+The fourth running example puts all of this in one picture.
+
+![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no identity, so the inverter sees only the gateway.](../../assets/blog/security-series/gateway-trust.svg)
+
+The deployment is illustrative, not what every MCP setup provides. In it, a user delegates authority to an AI agent; the agent calls a tool on an MCP server with an OAuth access token; the MCP server calls a gateway over mutual TLS; the gateway writes a Modbus register.
+
+Authentication is strong at every hop except the last. The inverter's Modbus port, without Modbus/TCP Security, accepts any write from anything that can reach it, and with it, accepts writes from the gateway's certificate. Either way, the inverter cannot know that an agent acting for a particular user asked for the change.
+
+So the questions move up the chain:
+
+- **What may the agent ask for?** OAuth scopes and the design of the tools decide. A tool called "set inverter power limit between 0 and 100 percent" is easier to reason about than a tool called "write Modbus register".
+- **Where is that enforced?** At the MCP server or the gateway, whichever still knows the user, the agent and the scope. Not at the inverter, which cannot.
+- **What may the gateway forward at all?** A narrow allowlist of devices, registers, value ranges and rates, independent of who asked. It is the last line before the device.
+- **Was it executed?** A read-back of the limit, and of the actual output, closes the loop.
+- **Was it safe?** For changes with physical effects, a human confirmation step, a scheduled window or a process interlock answers what no token can.
+
+An AI agent does not change the principles. It makes the gap between authenticated and authorized easier to see, because the caller is new, fast and fallible in different ways than a person.
+
+## Identities age too
+
+Identity is also a lifecycle problem, the fifth layer of the hub. A few examples show the range:
+
+- IEEE 2030.5 device certificates are not designed to expire, and the specification does not define revocation lists or online status checking. A device identity, once issued, lasts as long as the device.
+- OCPP added certificate management messages so that a central system can install and renew certificates on charging stations in the field.
+- OPC UA defines a global discovery server and certificate management functions for distributing and updating certificates and trust lists across a site.
+- KNX Data Secure keys are set by the engineering tool during commissioning; replacing a device means recommissioning its keys.
+- DNP3 Secure Authentication and IEC 62351-5 define how update keys are changed, by symmetric or asymmetric methods depending on the version.
+
+In every case, the question is the same: when a person leaves, a device is replaced or a key leaks, how long until the old identity stops working, and who has to do what to make that happen?
+
+## The running examples
+
+**Reading an inverter.** The inverter cannot tell a monitoring service from a control service, because a Modbus read and a Modbus write arrive on the same port with the same lack of identity. The monitoring path should not have write access at all, which is enforced by the network and the gateway, not by the inverter.
+
+**Operating a breaker.** The control system knows the dispatcher and makes the fine-grained decision: this person, this breaker, this action, now. The gateway enforces coarser limits. The outstation enforces Secure Authentication, and where IEC 62351-8 roles are available, the role. Logs at the control system tie the action to a person.
+
+**Managing an EV charger.** The CSMS authenticates each station by its certificate or password, and authorizes drivers by their ID tokens. The station has no notion of which CSMS operator triggered a remote command; that decision lives entirely in the CSMS and its user management.
+
+**An AI agent through an MCP server and a gateway.** Covered above: authorize where the user and the agent are still known, constrain at the gateway, verify at the device, record everything.
+
+## What this means for software architecture
+
+**Map identity along every command path.** For each kind of command, draw the chain from the originator to the device. Mark where identity is known, where it is replaced, and where it is lost. Put fine-grained authorization at the last point where the originator is known.
+
+**Make gateways least-privileged.** A gateway or protocol converter should have explicit, narrow permissions for what it may forward: devices, points, operations, value ranges and rates. Treat its credentials as high-value, because downstream devices trust them completely.
+
+**Preserve identity when the protocols allow it.** Map users and roles between protocols that carry them instead of collapsing them into a service account.
+
+**Separate the four questions in code.** Authentication, authorization, execution tracking and safety checks are different components with different owners. A function that returns success after authenticating a peer has not answered the other three.
+
+**Plan the lifecycle of every identity.** Know how each certificate, key and token is issued, renewed and revoked, and what happens on the day one of them expires.
+
+## Conclusion
+
+Industrial protocols have become good at proving which system is on the other end. They are much less consistent about who is behind it and what they may do, and every gateway, broker and converter resets the answer. Trust originates with a person or a service, terminates at every intermediary, and has to be re-established, more coarsely, at each hop.
+
+The next four posts look at the protocols themselves, one security design pattern at a time, starting with the protocols that built security into their architecture: <SeriesLink to="industrial-security-integrated-architecture">OPC UA, OCPP, OpenADR and IEEE 2030.5</SeriesLink>.
+
+*Authenticated is not authorized. Authorized is not executed. Executed is not necessarily safe.*

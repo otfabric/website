@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Operating a breaker. The operator signs in to the control system with a personal account. The control system talks DNP3 to a station gateway over TLS with a certificate that identifies the control system, not the operator. The gateway forwards the command to the outstation with Secure Authentication under one shared user number. The breaker controller finally sees a pulse on an output. Each hop narrows what the next system knows about who asked, so the decision whether this person may operate this breaker must be made where the person is still known, and can be repeated, coarser, at each later hop."><rect width="1000" height="330" fill="#F4F6F8"/><rect x="35.0" y="72" width="130" height="36" rx="5" fill="#17212B"/>
+<text x="100" y="95" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Operator</text>
+<text x="100" y="130" font-size="10" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">signs in, role: dispatcher</text>
+<rect x="265.0" y="72" width="130" height="36" rx="5" fill="#17212B"/>
+<text x="330" y="95" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">SCADA</text>
+<text x="330" y="130" font-size="10" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">checks role, area, interlocks</text>
+<rect x="515.0" y="72" width="130" height="36" rx="5" fill="#B35A1F"/>
+<text x="580" y="95" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Gateway</text>
+<text x="580" y="130" font-size="10" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">checks source, point, rate</text>
+<rect x="755.0" y="72" width="130" height="36" rx="5" fill="#17212B"/>
+<text x="820" y="95" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Outstation</text>
+<text x="820" y="130" font-size="10" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">checks SA key and function</text>
+<line x1="165" y1="90" x2="258.0" y2="90.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="265,90 258.0,93.6 258.0,86.4" fill="#17212B"/>
+<text x="215.0" y="85.0" font-size="10" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">sign-in</text>
+<line x1="395" y1="90" x2="508.0" y2="90.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="515,90 508.0,93.6 508.0,86.4" fill="#17212B"/>
+<text x="455.0" y="85.0" font-size="10" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">DNP3 over TLS</text>
+<line x1="645" y1="90" x2="748.0" y2="90.0" stroke="#B35A1F" stroke-width="1.6"/>
+<polygon points="755,90 748.0,93.6 748.0,86.4" fill="#B35A1F"/>
+<text x="700.0" y="85.0" font-size="10" font-weight="400" fill="#B35A1F" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">DNP3 + SA</text>
+<rect x="895.0" y="269" width="90" height="36" rx="5" fill="#17212B"/>
+<text x="940" y="292" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Breaker</text>
+<line x1="860" y1="158" x2="926.2" y2="260.1" stroke="#B35A1F" stroke-width="1.6"/>
+<polygon points="930,266 923.2,262.1 929.2,258.2" fill="#B35A1F"/>
+<text x="895.0" y="212.0" font-size="10" font-weight="400" fill="#B35A1F" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">output</text>
+<text x="30" y="188" font-size="10" font-weight="600" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">WHO ASKED, AS KNOWN AT THIS HOP</text>
+<rect x="30" y="200" width="140" height="26" rx="5" fill="#DCEFEF"/>
+<text x="100" y="218" font-size="11" font-weight="600" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">a named person</text>
+<rect x="260" y="200" width="140" height="26" rx="5" fill="#DCEFEF"/>
+<text x="330" y="218" font-size="11" font-weight="600" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">person + session</text>
+<rect x="510" y="200" width="140" height="26" rx="5" fill="#F7EDCC"/>
+<text x="580" y="218" font-size="11" font-weight="600" fill="#9A7200" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">a system</text>
+<rect x="750" y="200" width="140" height="26" rx="5" fill="#F6DDD8"/>
+<text x="820" y="218" font-size="11" font-weight="600" fill="#B83A26" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">a key number</text>
+<line x1="30" y1="250" x2="860" y2="250" stroke="#D9DFE4" stroke-width="1" stroke-linecap="butt"/>
+<text x="30" y="276" font-size="12" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Each hop authenticates its neighbour. Only the first two hops know who asked.</text>
+<text x="30" y="298" font-size="12" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Fine-grained authorization belongs there; later hops can only add coarser checks.</text></svg>
