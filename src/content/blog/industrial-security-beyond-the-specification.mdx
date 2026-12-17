@@ -97,7 +97,7 @@ Conformance tests check that an implementation follows the specification, includ
 
 **Interoperability with independent stacks.** Testing only against yourself hides your own misreadings of the specification. Each of our protocol libraries has an [interoperability suite](/blog/why-every-protocol-gets-an-interop-suite/) that runs it against independent implementations. Passing it shows interoperability with the stacks and features tested; it does not cover every feature or security profile, and it is not a conformance certification. Independent implementations can also agree on the same wrong reading, so interoperability complements conformance rather than replacing it. It does catch the leniency and strictness mismatches that become security problems.
 
-**Analysis and review.** Ordinary static checks on every change, and deeper security-specific analysis and review of the code with a threat model in mind, on a regular schedule rather than on every change, find classes of bugs that tests do not reach. Findings are triaged privately, fixed, and turned into regression tests, and vulnerabilities in our projects are handled through private advisories before anything is published.
+**Analysis and review.** Ordinary static checks on every change, and deeper security-specific analysis and review of the code with a threat model in mind, on a regular schedule rather than on every change, find classes of bugs that tests do not reach. Potential security findings are assessed privately. Confirmed vulnerabilities are addressed through coordinated remediation and disclosure, with regression tests added where applicable.
 
 ### What testing cannot prove
 
