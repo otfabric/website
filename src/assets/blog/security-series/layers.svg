@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="The five layers of trust. L1 network and trust boundaries: who can reach the equipment, and what does the protocol assume? L2 channel security: who am I talking to, and is the channel protected? L3 message security: is this message authentic, intact, fresh and, where required, confidential? L4 identity and authorization: who is acting, and what may they do? L5 lifecycle and resilience: do the guarantees hold for the equipment’s lifetime? They are complementary dimensions, not a stack."><rect width="1000" height="250" fill="#F4F6F8"/><rect x="14" y="20" width="184" height="200" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="14" y="20" width="184" height="6" rx="2" fill="#5A6875"/>
+<text x="30" y="56" font-size="13" font-weight="600" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">L1</text>
+<text x="30" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Network and</text>
+<text x="30" y="104" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">trust boundaries</text>
+<text x="30" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Who can reach the</text>
+<text x="30" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">equipment, and what</text>
+<text x="30" y="182" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">does it assume?</text>
+<rect x="211" y="20" width="184" height="200" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="211" y="20" width="184" height="6" rx="2" fill="#2F5D9E"/>
+<text x="227" y="56" font-size="13" font-weight="600" fill="#2F5D9E" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">L2</text>
+<text x="227" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Channel security</text>
+<text x="227" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Who am I talking to, and</text>
+<text x="227" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">is the channel protected?</text>
+<rect x="408" y="20" width="184" height="200" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="408" y="20" width="184" height="6" rx="2" fill="#0A7C80"/>
+<text x="424" y="56" font-size="13" font-weight="600" fill="#0A7C80" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">L3</text>
+<text x="424" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Message security</text>
+<text x="424" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Is this message</text>
+<text x="424" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">authentic, intact, fresh,</text>
+<text x="424" y="182" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">confidential?</text>
+<rect x="605" y="20" width="184" height="200" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="605" y="20" width="184" height="6" rx="2" fill="#B35A1F"/>
+<text x="621" y="56" font-size="13" font-weight="600" fill="#B35A1F" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">L4</text>
+<text x="621" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Identity and</text>
+<text x="621" y="104" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">authorization</text>
+<text x="621" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Who is acting, and</text>
+<text x="621" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">what may they do?</text>
+<rect x="802" y="20" width="184" height="200" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="802" y="20" width="184" height="6" rx="2" fill="#9A7200"/>
+<text x="818" y="56" font-size="13" font-weight="600" fill="#9A7200" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">L5</text>
+<text x="818" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Lifecycle and</text>
+<text x="818" y="104" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">resilience</text>
+<text x="818" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Do the guarantees hold</text>
+<text x="818" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">for twenty years?</text>
+<text x="500" y="244" font-size="11.5" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">Complementary dimensions, not a protocol stack: one mechanism can serve several layers.</text></svg>
