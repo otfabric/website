@@ -5,7 +5,7 @@ date: 2026-12-17
 authors: [OT Fabric]
 tags: [security, protocols, opc-ua, energy]
 cover:
-  alt: Four columns for OPC UA, OCPP, OpenADR 3 and IEEE 2030.5. OPC UA has a secure channel, user tokens, roles per node and certificate management. OCPP has security profiles, station certificates, signed firmware and security events. OpenADR 3 has HTTPS, OAuth 2.0 clients, bearer tokens and server-side objects. IEEE 2030.5 has mutual TLS, LFDI from certificate, server access lists and long-lived identities.
+  alt: Four columns for OPC UA, OCPP, OpenADR 3 and IEEE 2030.5. OPC UA has a secure channel, user tokens, roles per node and certificate management. OCPP has security profiles, station certificates, signed firmware and meter values, and security events. OpenADR 3 has HTTPS, OAuth 2.0 clients, bearer tokens and server-side objects. IEEE 2030.5 has mutual TLS, LFDI from certificate, server registrations and long-lived identities.
   image: ../../assets/blog/security-series/cover-integrated.png
 ---
 
@@ -21,7 +21,7 @@ In their current versions, security is not a profile bolted onto an older protoc
 
 Each spotlight follows the same five steps: the original trust model, how security evolved, the mechanisms, the limitations and trade-offs, and what it means in practice. The post ends with a comparison.
 
-![How each integrated protocol establishes trust before it does work. OPC UA opens a secure channel with application certificates, creates a session and activates it with a user identity token, and then checks each call against role permissions. OCPP with security profile 2 or 3 opens TLS, authenticates the station with a password or client certificate, and starts with a BootNotification. OpenADR 3 with an authenticating VTN uses TLS with a server certificate, obtains an OAuth access token with client credentials, and sends it as a bearer token on every request. IEEE 2030.5 uses mutual TLS; the server derives the device identifier from the client certificate and checks it against its registrations.](../../assets/blog/security-series/integrated-setup.svg)
+![How each integrated protocol establishes trust before it does work. OPC UA opens a secure channel with application certificates, creates a session and activates it with a user identity token, and then checks each call against role permissions. OCPP with security profile 2 or 3 opens TLS, authenticates the station with a password or client certificate, and starts with a BootNotification. OpenADR 3 with an authenticating VTN uses TLS with a server certificate, obtains an OAuth access token with client credentials from an authorization server, colocated with the VTN in this example, and sends it as a bearer token on every request. IEEE 2030.5 uses mutual TLS; the server derives the device identifier from the client certificate and checks it against its registrations.](../../assets/blog/security-series/integrated-setup.svg)
 
 ## OPC UA: security in every layer of the stack
 
@@ -31,15 +31,15 @@ Each spotlight follows the same five steps: the original trust model, how securi
 
 **Security mechanisms.** OPC UA separates two identities and three steps:
 
-1. **The application.** Every client and server has an application instance certificate. In the Sign and SignAndEncrypt modes, the secure channel is opened with those certificates, according to a security policy (which algorithms); in mode None, no certificates are used. The binary protocol has its own secure channel, which the specification describes as similar to TLS; the WebSocket and HTTPS mappings add TLS.
-2. **The user.** A session is created on top of the channel and activated with a user identity token: anonymous, user name and password, an X.509 certificate, or an issued token from an external identity provider. The user can change without the channel changing.
+1. **The application.** Every client and server has an application instance certificate. In the Sign and SignAndEncrypt modes, the native UA Secure Conversation channel is opened with those certificates, according to a security policy (which algorithms). In mode None, native UA Secure Conversation does not perform the normal cryptographic channel-security handshake. The binary protocol has its own secure channel, which the specification describes as similar to TLS; the WebSocket and HTTPS mappings have their own transport security and application authentication rules.
+2. **The user.** A session is created on top of the channel and activated with a user identity token: anonymous, user name and password, an X.509 certificate, or an issued token from an external identity provider. The user can change without the channel changing. User tokens have their own protection: a token policy decides whether a secret such as a password is encrypted for the server, which matters most when the channel itself is None ([OPC 10000-4 §7.40.2](https://reference.opcfoundation.org/specs/OPC-10000-4/7.40.2)).
 3. **The operation.** Identities are mapped to roles, and a server can set permissions per role on each node: browse, read, write, call a method, receive events.
 
 PubSub follows a different model because it has no session: depending on the configured mode, messages are unprotected, signed, or signed and encrypted, with group keys that publishers and subscribers obtain from a Security Key Service.
 
 **Limitations and trade-offs.**
 
-- **Security mode None exists.** OPC 10000-2 says it should be disabled by default, but it is a valid mode. A server that offers it next to secure endpoints offers a path around them, to the extent that its permissions let unprotected sessions read, write or call anything that matters.
+- **Security mode None exists.** [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8) says Profile None shall be disabled by default, but it is a valid mode. A server that offers it next to secure endpoints offers a path around them, to the extent that its permissions let unprotected sessions read, write or call anything that matters.
 - **Certificate trust is operational work.** A client and a server must trust each other's certificates. In practice that often means an operator accepting an unknown certificate on first connection, which turns authentication into a one-time prompt. A global discovery server provides discovery and certificate management services, but which issuers to trust, when to renew and how to revoke remain an operational trust policy that someone has to define and run.
 - **Fine-grained authorization must be configured.** Role permissions per node are powerful, and a server that maps every authenticated user to one role with full rights has not used them.
 - **Complexity is a risk in itself.** OPC UA is a large specification, and a large attack surface for parsers, state machines and encoders. Its security depends heavily on the quality of the implementation, which <SeriesLink to="industrial-security-beyond-the-specification">the final post</SeriesLink> returns to.
@@ -65,7 +65,7 @@ PubSub follows a different model because it has no session: depending on the con
 **Limitations and trade-offs.**
 
 - **Profile 1 has no transport security.** It exists for networks that are protected by other means, and it is not a choice for the public internet.
-- **Authorization is per station.** Once a station is authenticated, the CSMS treats the whole station as one identity. Commands from the CSMS carry no information about which operator or which system triggered them; that decision lives in the CSMS.
+- **Authentication is per station.** The security profiles authenticate a station, not a person or a function in it. What an authenticated station may do is the CSMS's authorization policy, which is separate. Commands from the CSMS carry no information about which operator or which system triggered them; that decision lives in the CSMS.
 - **Protection of ordinary messages ends at the WebSocket endpoint.** If a load balancer or proxy terminates TLS in front of the CSMS, that component sees and could change every message. Signed firmware, signed meter values and, where used, OCPP 2.1 signed messages keep their own protection; everything else relies on TLS.
 - **Keys live in the field.** A station's private key is only as safe as the hardware that stores it, and many stations are installed where physical protection is limited. Secure key storage matters more than in a data centre.
 - **The fleet is the challenge.** Renewing certificates on thousands of stations, some offline for weeks, is an operational process that the protocol enables but cannot run for you.
@@ -84,7 +84,7 @@ Notifications add their own security. A VTN can push to a client's webhook, and 
 
 **Limitations and trade-offs.**
 
-- **Bearer tokens are bearer tokens.** Whoever holds a valid token can use its authority while the server still accepts it. Whether it is accepted depends on its issuer, audience, scope, expiry, any revocation and server policy, so token lifetime and storage on the device matter more than in a certificate-based design.
+- **Bearer tokens are bearer tokens.** Whoever holds a valid token can use its authority while the server still accepts it. Whether it is accepted depends on its issuer, audience, scope, expiry, any revocation and server policy. Token lifetime and storage on the device are part of the design, as key lifetime and storage are for a certificate.
 - **No mutual TLS by default.** Where clients are authenticated, it is at the application layer by a token, not at the transport by a certificate. This is a deliberate simplification compared with 2.0, trading the cost of a device PKI for ordinary web practice. A deployment with a non-authenticating VTN authenticates no client at all.
 - **REST exchanges rely on TLS.** Ordinary requests and responses are protected by TLS between client and VTN, and not beyond. Signed webhook payloads, where used, are the exception, and MQTT notifications are as protected as the broker makes them.
 - **Provisioning is out of scope.** How a device obtains its client credentials, and how they are rotated, is left to the deployment.
@@ -95,20 +95,20 @@ Notifications add their own security. A VTN can push to a client's webhook, and 
 
 **Original trust model.** IEEE 2030.5 grew out of the Smart Energy Profile 2.0 work for home energy management, and is now best known for connecting inverters and other distributed energy resources to utilities, notably through the Common Smart Inverter Profile used in California. Its design assumes devices on untrusted networks, managed by a utility server, for decades.
 
-**Security evolution.** Security was part of the design from the first edition in 2013 and was kept in the 2018 revision and in IEEE 2030.5-2023, published in December 2024, which supersedes 2018 and has since received a corrigendum. Implementation guides such as CSIP add enrollment processes around it. Deployed equipment implements either edition, so which one a device speaks is part of its security profile.
+**Security evolution.** Security was part of the design from the first edition in 2013 and was kept in the 2018 revision and in IEEE 2030.5-2023, published in December 2024, which supersedes 2018 and has since received a corrigendum. Implementation guides such as CSIP add enrollment processes around it. Deployed equipment implements either edition, so which one a device speaks is part of its security profile. The specific requirements below are those of IEEE 2030.5-2018; check the 2023 edition's clauses before assuming they are unchanged.
 
 **Security mechanisms.**
 
-- **Mutual TLS with a mandatory cipher suite.** IEEE 2030.5 requires support for TLS 1.2 with TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8, and client and server authenticate with certificates. Mandatory to support is not the same as exclusive: implementations can support further suites, such as AES-GCM, where the edition and the deployment profile allow it.
+- **Mutual TLS with a mandatory cipher suite.** IEEE 2030.5-2018 requires support for TLS 1.2 with TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8, and client and server authenticate with certificates. Mandatory to support is not the same as exclusive: implementations can support further suites where the edition and the deployment profile allow it.
 - **Identity from the certificate.** A device's long-form identifier (LFDI) is derived from a SHA-256 hash of its certificate, and the short-form identifier (SFDI) from the LFDI. The device does not claim an identity; its identifier names its certificate, and so its key.
-- **A defined certificate chain.** In the manufacturing PKI, device certificates chain to a common root through manufacturer certificate authorities. The standard also describes other certificate types with different validation arrangements.
+- **A defined certificate chain.** In the 2018 edition's manufacturing PKI, device certificates chain to a common root through manufacturer certificate authorities. The same edition also describes other certificate configurations with different validation arrangements.
 - **Server-side registration.** The server keeps a list of the devices it knows, by LFDI, and decides what each may access. A registration PIN lets an installer confirm out of band that the right device was registered.
 
 **Limitations and trade-offs.**
 
-- **Device identities are long-lived.** Manufacturing PKI device certificates are intended to remain usable over the equipment's lifetime, and their trust and status model differs from ordinary web PKI; status checking such as OCSP is described only for certain other certificate configurations. Certificate validity and authorization are separate, so registration, server-side authorization and a defined response to compromised credentials carry much of the weight. Other certificate types and deployment profiles can have different lifecycle requirements.
+- **Device identities are long-lived.** In IEEE 2030.5-2018, manufacturing PKI device certificates are intended to remain usable over the equipment's lifetime, and their trust and status model differs from ordinary web PKI; that edition describes status checking such as OCSP for certain other certificate configurations. Certificate validity and authorization are separate, so registration, server-side authorization and a defined response to compromised credentials carry much of the weight. Other certificate types and deployment profiles can have different lifecycle requirements.
 - **A narrow baseline.** One mandatory suite makes a common baseline easy, and moving that baseline is slow; it takes a new edition and a fleet that implements it.
-- **Access control is coarse.** Servers track which devices are registered; fine-grained access control lists on resources are not required.
+- **Authorization is the server's design.** Servers decide which registered devices may access which resources; how fine-grained that is depends on the server implementation and the program it serves.
 - **Aggregators change the picture.** When an aggregator talks to the utility on behalf of many devices, the utility sees the aggregator's certificate, not the devices'. The identity model of the protocol then covers one hop, and the aggregator becomes the next post's gateway.
 
 **Practical implications.** Treat registration as the authorization step it is, including removal when a device is replaced or its key is suspect. Store device keys in hardware where possible, since manufacturing identities are meant to last. Know which edition each device implements. In aggregator deployments, make the aggregator's own authorization and logging as strict as the utility's.
@@ -120,7 +120,7 @@ Seen together, the four protocols make different choices on the same questions.
 - **Who is authenticated?** OPC UA authenticates the application and, separately, the user. OCPP and IEEE 2030.5 authenticate the device. OpenADR 3 authenticates a client that holds a token, where the VTN requires one.
 - **How is the channel secured?** OPC UA uses its own secure channel or TLS; the energy protocols use TLS, mutual in IEEE 2030.5 and OCPP profile 3, server-only in OpenADR 3 and OCPP profile 2.
 - **Where is authorization?** In OPC UA, in the server's role permissions per node. In the other three, mostly in the central system's business logic.
-- **What is the lifecycle model?** OPC UA and OCPP specify certificate management. OpenADR leaves credential provisioning to the deployment. IEEE 2030.5's manufacturing PKI chooses identities meant to last as long as the device.
+- **What is the lifecycle model?** OPC UA and OCPP specify certificate management. OpenADR leaves credential provisioning to the deployment. IEEE 2030.5-2018's manufacturing PKI chooses identities meant to last as long as the device.
 - **What is protected beyond the channel?** OCPP signs firmware and meter values, and OCPP 2.1 can sign selected messages. OPC UA PubSub can sign messages. OpenADR 3 can sign webhook payloads. Otherwise, protection ends where TLS or the secure channel ends.
 
 <Callout title="The shared insight">
@@ -143,9 +143,9 @@ The <SeriesLink to="industrial-security-protected-transports">next spotlight</Se
 
 ## References
 
-- OPC Foundation, OPC 10000-2 (Security Model, including §4.8 on SecurityPolicy None), OPC 10000-4 (Services), OPC 10000-6 (Mappings), OPC 10000-12 (Discovery and Global Services) and OPC 10000-14 (PubSub), in the [OPC UA online reference](https://reference.opcfoundation.org/).
-- Open Charge Alliance, [OCPP 2.0.1 and OCPP 2.1](https://openchargealliance.org/), the OCPP 1.6 Security Whitepaper (edition 4) and the OCPP security operations guidance.
+- OPC Foundation, [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8) (Profile None), [OPC 10000-4 §7.40.2](https://reference.opcfoundation.org/specs/OPC-10000-4/7.40.2) (user token encryption), OPC 10000-6 (Mappings), OPC 10000-12 (Discovery and Global Services) and OPC 10000-14 (PubSub), in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- Open Charge Alliance, [OCPP 2.0.1 and OCPP 2.1](https://openchargealliance.org/), the OCPP 1.6 Security Whitepaper (edition 4), the [Signed Meter Values whitepaper](https://openchargealliance.org/ocpp-info-whitepapers/signed-meter-values-eichrecht-paper/) and the OCPP security operations guidance.
 - OpenADR Alliance, [OpenADR 3](https://www.openadr.org/openadr-3-0) (the OpenADR 3.1 definition) and the OpenADR 2.0a and 2.0b profile specifications.
-- IEEE, [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/) and its 2024 corrigendum; IEEE 2030.5-2018.
+- IEEE, [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/) and its 2024 corrigendum; IEEE 2030.5-2018, the source of the cipher suite and certificate requirements quoted above.
 - Common Smart Inverter Profile (CSIP) implementation guide, SunSpec Alliance and California utilities.
-- IETF, [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749), [RFC 6750: Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750) and [RFC 9325: Recommendations for TLS and DTLS](https://www.rfc-editor.org/rfc/rfc9325).
+- IETF, [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749), [RFC 6750: Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750), [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) and [RFC 9325: Recommendations for TLS and DTLS](https://www.rfc-editor.org/rfc/rfc9325).

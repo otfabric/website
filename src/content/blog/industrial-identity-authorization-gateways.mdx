@@ -90,19 +90,19 @@ There are six ways to deal with a hop where identity is lost, and robust systems
 
 **2. Delegate deliberately, where the protocols allow it.** OPC UA sessions can carry a user token, IEC 62351-8 roles can travel in certificates or tokens, and DNP3 Secure Authentication supports multiple users. A gateway between two such protocols can map identities and roles instead of replacing them with its own. Mapping is not the same as preserving: unless an authenticated delegation mechanism is designed in, the downstream device trusts the gateway's statement about the user, not the user's own credential. Where the downstream protocol has no place for an identity, this option does not exist.
 
-**3. Constrain what each hop may forward.** A gateway that only needs to write three registers on one inverter should be able to write those three registers, within a range, at a limited rate, and nothing else. This is the coarse authorization that later hops can still do, and it limits what a compromised upstream system, or a compromised gateway, can achieve.
+**3. Constrain what each hop may forward.** A gateway that only needs to write three registers on one inverter should be able to write those three registers, within a range, at a limited rate, and nothing else. This is the coarse authorization that later hops can still do. Gateway-side policy limits what upstream callers can achieve, including a compromised upstream system. It cannot be relied on against an attacker who controls the gateway itself: limiting the consequences of a compromised gateway additionally requires controls enforced outside it, such as downstream device permissions, independent network enforcement and process interlocks.
 
 **4. Verify the effect.** Authorized is not executed. Read back the value, watch for the state change, compare with the expected outcome, and use independent process feedback where the physical effect matters. Some control models already include steps for this, such as select-before-operate with a termination report in IEC 61850; others leave it to the application.
 
 **5. Re-check before late execution.** An operation that was authorized when it was requested may no longer be authorized, or appropriate, when it is executed: a command waiting in a queue, a retry after a reconnect, a schedule on a disconnected device, a plan made by an AI agent. Give commands an expiry, and re-evaluate permissions and process state before a delayed operation runs.
 
-**6. Record who asked.** If the identity is lost on the wire, it must not be lost in the logs. The system that made the authorization decision should record the originator, the decision and the outcome, so that a command seen at the device can be traced back to a person or a service.
+**6. Record who asked.** If the identity is lost on the wire, it must not be lost in the logs. The system that made the authorization decision should record the originator, the decision and the outcome, with a correlation identifier that the later hops log too, so that a command seen at the device can be traced back to a person or a service. That trace is only as reliable as the correlation and the integrity of the logs: protect them from the systems whose actions they record.
 
 ## The AI agent example
 
 The fourth running example puts all of this in one picture.
 
-![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated.](../../assets/blog/security-series/gateway-trust.svg)
+![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, optionally passing a delegation token, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated.](../../assets/blog/security-series/gateway-trust.svg)
 
 The deployment is illustrative, not what every MCP setup provides. In it, a user delegates authority to an AI agent; the agent calls a tool on an MCP server with an OAuth access token; the MCP server calls a gateway over mutual TLS; the gateway writes a Modbus register.
 
@@ -129,7 +129,7 @@ An AI agent does not change the principles. It makes the gap between authenticat
 
 Identity is also a lifecycle problem, the fifth layer of the hub. A few examples show the range:
 
-- IEEE 2030.5 device certificates from the manufacturing PKI are designed to remain usable for the lifetime of the equipment, and their trust and status model differs from ordinary web PKI. Registration and server-side authorization are therefore the main levers when a device is replaced or a credential is compromised; other certificate types and deployment profiles can have different lifecycle rules.
+- In IEEE 2030.5-2018, device certificates from the manufacturing PKI are designed to remain usable for the lifetime of the equipment, and their trust and status model differs from ordinary web PKI. Registration and server-side authorization are therefore the main levers when a device is replaced or a credential is compromised; other certificate types and deployment profiles can have different lifecycle rules.
 - OCPP added certificate management messages so that a central system can install and renew certificates on charging stations in the field.
 - OPC UA defines a global discovery server and certificate management functions for distributing and updating certificates and trust lists across a site.
 - KNX Data Secure keys are set by the engineering tool during commissioning; replacing a device means recommissioning its keys.

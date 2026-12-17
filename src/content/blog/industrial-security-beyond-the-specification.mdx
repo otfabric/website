@@ -35,7 +35,7 @@ Specifications are written to make implementations interoperate. Where they defi
 
 **Resource limits.** How many connections, sessions, subscriptions, queued events or outstanding requests should a server accept? Some specifications set limits or let peers negotiate them; many leave the numbers to the implementation. An implementation without effective limits can be worn down by a single client that is patient enough.
 
-**State discipline.** Protocols are state machines: a session must be activated before it is used, a select must precede an operate, a key exchange must complete before protected data flows. Specifications define the valid transitions and often the response to an invalid one: rejection, discard, deferral or an error. An implementation that quietly processes a message in a forbidden state does not conform, and the mistake is easy to make in code paths that tests rarely reach.
+**State discipline.** Protocols are state machines: a session must be activated before it is used, in select-before-operate control models a select must precede an operate, a key exchange must complete before protected data flows. Specifications define the valid transitions and often the response to an invalid one: rejection, discard, deferral or an error. An implementation that quietly processes a message in a forbidden state does not conform, and the mistake is easy to make in code paths that tests rarely reach.
 
 **Failure behaviour.** When a certificate check fails, a key is unknown, a signature does not verify or a peer is not authorized, the protected operation must be rejected. Security verification failure must not silently grant an operation. OT availability and safety requirements then determine how the system responds to the loss of trusted communication. That is three separate responses, and none of them is "accept it anyway":
 
@@ -43,7 +43,7 @@ Specifications are written to make implementations interoperate. Where they defi
 - **Communication response:** alarm, reconnect, retry securely, or use a redundant authenticated path.
 - **Process response:** continue under local control, hold an approved state, or enter a defined safe condition.
 
-**Defaults.** Some standards prescribe secure defaults, such as OPC UA's guidance that security mode None be disabled by default. Where a specification offers options without one, the implementation chooses. Security mode None enabled or disabled, the plain port open or closed, writes allowed or refused by default: defaults decide the security of every deployment whose operator did not change them.
+**Defaults.** Some standards prescribe secure defaults, such as OPC UA's requirement that Profile None shall be disabled by default. Where a specification offers options without one, the implementation chooses. Security mode None enabled or disabled, the plain port open or closed, writes allowed or refused by default: defaults decide the security of every deployment whose operator did not change them.
 
 **Interoperability pressure.** "Be liberal in what you accept" helps devices from different vendors work together. Not every tolerance is a weakness, but leniency that is ambiguous, unbounded or touches security-relevant fields gives an attacker room: a quirk accepted for one vendor is accepted for everyone.
 
@@ -72,14 +72,16 @@ A protocol implementation sits between bytes on a wire and an effect on a device
 
 **5. Observability.** Log and count refusals, authentication failures, protocol errors and resource limits, in a form that security monitoring can consume. Treat logs without secrets as an engineering requirement: passwords, keys, tokens and authorization headers never belong in them, because logs travel further than the systems that write them. Operational context, such as which point was written by which identity, is often needed for an investigation, so decide deliberately what is recorded and who may read it.
 
+**Clients too.** Defensive programming applies equally to clients. Much industrial software is a client: it polls inverters, reads PLCs, interrogates outstations and manages chargers. A response from an authenticated field device is still untrusted input, because the device may be faulty or compromised. Clients must bound response sizes, validate transaction and session correlation, enforce protocol state, limit queued work, and handle malformed responses without compromising their connections to other devices.
+
 ### Examples from our own libraries
 
 The libraries we maintain at OT Fabric try to follow these stages. A few public examples, taken from their documentation:
 
 - **Limits before work.** The OPC UA server in go-opcua bounds its connections, sessions and queues, gives any one source of clients only a share of the sessions and connections, and limits the rate of audit events caused by unauthenticated clients. These limits reduce the ability of unauthenticated clients to consume disproportionate resources and help preserve capacity for legitimate connections. The OCPP server in go-ocpp bounds frame size, station count, queue lengths and handshake time by default, and closes connections whose handshake it refuses, so that refused requests do not hold resources.
 - **Policy hooks.** A BACnet device served with go-bacnet gives the application decision points for writes and for other services. BACnet itself does not decide who may write; the library makes that decision point explicit, and the policy is the application's.
-- **Logs without secrets.** We treat it as a requirement that credentials, keys and authorization tokens stay out of diagnostics. go-ocpp, for example, never logs credentials or authorization tokens, and redacts a station's password in every standard encoder and log handler.
-- **Deliberate friction in tools.** The S7comm command-line client requires the operator to mark a write as dangerous, and then asks for confirmation; skipping the prompt is reserved for automation that has no one to answer it.
+- **Logs without secrets.** We treat it as a requirement that credentials, keys and authorization tokens stay out of diagnostics. go-ocpp, for example, keeps credentials and authorization tokens out of its own logs, error strings and metric labels, and its password type prints as redacted in Go's standard formatting, JSON and XML encoders and structured log handlers. That protects against accidents in those paths; it does not stop application code that deliberately converts the password to a string and logs it.
+- **Deliberate friction in tools.** The S7comm command-line client requires the operator to mark a write as dangerous, and then asks for confirmation; a separate flag skips the prompt for deliberate non-interactive use, such as scripts. Nothing technically restricts it to automation; it is a decision the operator makes explicitly.
 
 These are small decisions. Taken together, they are the difference between an implementation of a protocol and a component that can be trusted on a network.
 
@@ -91,7 +93,7 @@ Conformance tests check that an implementation follows the specification, includ
 
 **Hostile peers.** Test the implementation against a peer that misbehaves on purpose: garbage, truncated and oversized frames, messages in the wrong state, slow clients that hold connections open, pipelined requests, abandoned sessions. The objective is that well-behaved clients running alongside keep working within their budgets; shared CPU, bandwidth and operating system resources mean that is something to measure, not assume.
 
-**Chaos.** Industrial networks lose, duplicate, reorder and corrupt frames, and devices restart at bad moments. Tests that inject these faults, with seeds that make every failure replayable, show whether recovery and security state survive them. Several of our libraries run their own end-to-end tests over in-memory networks with seeded loss, duplication, reordering, corruption, jitter and pulled cables.
+**Chaos.** Industrial networks lose, duplicate, reorder and corrupt frames, and devices restart at bad moments. Tests that inject these faults, with seeds that reproduce the injected fault sequence (though not necessarily every concurrency or scheduling outcome), show whether recovery and security state survive them. Several of our libraries run their own end-to-end tests over in-memory networks with seeded loss, duplication, reordering, corruption, jitter and pulled cables.
 
 **Interoperability with independent stacks.** Testing only against yourself hides your own misreadings of the specification. Each of our protocol libraries has an [interoperability suite](/blog/why-every-protocol-gets-an-interop-suite/) that runs it against independent implementations. Passing it shows interoperability with the stacks and features tested; it does not cover every feature or security profile, and it is not a conformance certification. Independent implementations can also agree on the same wrong reading, so interoperability complements conformance rather than replacing it. It does catch the leniency and strictness mismatches that become security problems.
 
@@ -123,7 +125,7 @@ This post added the part that no specification can guarantee: the implementation
 
 ## References
 
-- OPC Foundation, OPC 10000-2 (Security Model) and OPC 10000-4 (Services, including error handling), in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- OPC Foundation, [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8) (secure defaults) and OPC 10000-4 (Services, including error handling), in the [OPC UA online reference](https://reference.opcfoundation.org/).
 - NIST [SP 800-82 Rev. 3, Guide to Operational Technology Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final).
 - IEC 62443-4-1 (secure product development lifecycle) and IEC 62443-4-2 (technical security requirements for components), in the [IEC webstore](https://webstore.iec.ch/).
 - IETF, [RFC 9413: Maintaining Robust Protocols](https://www.rfc-editor.org/rfc/rfc9413), on the limits of "be liberal in what you accept".

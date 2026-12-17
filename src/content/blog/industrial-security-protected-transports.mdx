@@ -108,7 +108,7 @@ Birth and death certificates in Sparkplug are about state, not cryptography: the
 
 **Limitations and trade-offs.**
 
-- **The broker is a trusted intermediary.** Every client connection ends at the broker, which sees every metric and every command and enforces the access policy. Its configuration is the security policy of the whole system.
+- **The broker is a trusted intermediary.** Every client connection ends at the broker, which sees every metric and every command and enforces the access policy. Its configuration is one of the system's main enforcement points, alongside client credentials and the edge nodes' own checks.
 - **Payloads are not signed.** A host application cannot verify which edge node produced a message beyond trusting that the broker enforced its access lists.
 - **Commands are topics.** Any client allowed to publish to an edge node's command topic can command it. Broker access lists decide who may publish there; they cannot judge the metric, the value or the physical operation it leads to. That has to be checked by the receiving edge node or application, where the command's meaning is known.
 - **Guidance, not requirements.** Because the security chapter is non-normative, two Sparkplug-compliant systems can have very different security.
@@ -146,7 +146,7 @@ The <SeriesLink to="industrial-security-protected-messages">next spotlight</Seri
 
 - Modbus Organization, [Modbus/TCP Security protocol specification](https://www.modbus.org/specs.php), revision dated 30 July 2021 (requirements R-14, R-16 and R-17, R-24 to R-28, R-41 and R-44, R-48 and R-49, R-66 and R-67), and the Modbus application protocol specification.
 - ASHRAE, Standard 135 (BACnet), including the BACnet Secure Connect addendum; [BACnet International](https://www.bacnetinternational.org/) BACnet/SC guidance.
-- ODVA, [CIP Security](https://www.odva.org/) for EtherNet/IP: EtherNet/IP Integrity Profile, EtherNet/IP Confidentiality Profile and CIP User Authentication Profile.
+- ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/) for EtherNet/IP: EtherNet/IP Integrity Profile, EtherNet/IP Confidentiality Profile and CIP User Authentication Profile.
 - Eclipse Foundation, [Sparkplug specification 3.0](https://sparkplug.eclipse.org/), security chapter (non-normative); ISO/IEC 20237:2023.
 - OASIS, [MQTT Version 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html), security section.
-- IETF, [RFC 8446: TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446) and [RFC 9147: DTLS 1.3](https://www.rfc-editor.org/rfc/rfc9147).
+- IETF, [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) (obsoletes RFC 8446, which existing profiles such as BACnet/SC reference) and [RFC 9147: DTLS 1.3](https://www.rfc-editor.org/rfc/rfc9147).

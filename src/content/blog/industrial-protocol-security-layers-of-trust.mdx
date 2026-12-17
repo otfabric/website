@@ -15,7 +15,7 @@ import Callout from '../../components/Callout.astro';
 
 "Is this protocol secure?" is one of the most common questions about industrial communication, and one of the least useful.
 
-Modbus has no security at all, and it also has a TLS profile with certificates and roles. DNP3 can authenticate its control commands, and a DNP3 link without Secure Authentication configured authenticates nothing. OPC UA has security built into its design, and it also has a security mode called None. KNX can encrypt every telegram on a twisted-pair bus, and a KNX installation commissioned without its secure keys behaves exactly as it did twenty years ago.
+Modbus has no security at all, and it also has a TLS profile with certificates and roles. DNP3 can authenticate its control commands, and a DNP3 link without Secure Authentication has no application-layer authentication at all, although TLS underneath may still authenticate the peers. OPC UA has security built into its design, and it also has a security mode called None. KNX can encrypt every telegram on a twisted-pair bus, and a KNX installation commissioned without its secure keys behaves exactly as it did twenty years ago.
 
 The protocol name does not answer the question. What answers it is a chain of choices:
 
@@ -95,7 +95,7 @@ Fifteen protocol families and profiles look less overwhelming once you notice th
 
 ![Where each approach puts the protection between two endpoints. A, integrated: security is defined in the protocol itself, and what it covers depends on the mode and profile in use. B, protected transport: existing application messages travel through a protected channel that ends where it is terminated. C, protected messages: each message or critical exchange carries its own authentication, so it can cross serial links, multicast and intermediaries. D, constrained trust: the protocol carries no protection and the network boundary around it restricts who can reach it.](../../assets/blog/security-series/approaches.svg)
 
-**A. Integrated security.** Security is part of the application architecture: the protocol defines its own identities, its own secure channel or its own use of TLS, and its own authorization model. [OPC UA](/protocols/opc-ua/), [OCPP](/protocols/ocpp/), [OpenADR](/protocols/openadr/) and [IEEE 2030.5](/protocols/ieee-2030-5/) were designed when connecting to untrusted networks was already the expected case. Integrated does not mean enabled: each of them also allows configurations with less or no protection. The question for these protocols is not whether security exists, but which of its modes and profiles are switched on.
+**A. Integrated security.** Security is part of the application architecture: the protocol defines its own identities, its own secure channel or its own use of TLS, and its own authorization model. [OPC UA](/protocols/opc-ua/), [OCPP](/protocols/ocpp/), [OpenADR](/protocols/openadr/) and [IEEE 2030.5](/protocols/ieee-2030-5/) were designed when connecting to untrusted networks was already the expected case. Integrated does not mean enabled: each of them also allows configurations with reduced protection, such as OCPP security profile 1 or an OpenADR VTN that does not authenticate clients, and OPC UA's mode None has no channel protection at all. The question for these protocols is not whether security exists, but which of its modes and profiles are switched on.
 
 **B. Protected transport.** The application messages stay largely as they were, and a TLS or DTLS channel is placed around them; in BACnet/SC the datalink and its addressing change too. [Modbus](/protocols/modbus/) (and SunSpec, which runs on top of it), [BACnet](/protocols/bacnet/) with BACnet Secure Connect, [EtherNet/IP](/protocols/ethernet-ip/) with CIP Security, and [Sparkplug B](/profiles/sparkplugb/) over MQTT with TLS follow this pattern. It preserves decades of device semantics and tooling, and it inherits the strengths and limits of the channel: protection ends where the channel is terminated.
 
@@ -107,7 +107,7 @@ Real protocols combine patterns. DNP3 can use TLS on its TCP connection and Secu
 
 ## The fifteen families at a glance
 
-The table compares the communication security mechanisms of each family, that is layers L2 to L4. It does not cover network boundaries or lifecycle. The four categories are descriptive labels for this series, not classifications from the standards:
+The table compares the communication security mechanisms of each family, that is layers L2 to L4. It does not cover network boundaries or lifecycle. The message column (L3) means protection the message carries itself, independently of the channel; where a family relies only on its channel, the cell says so. The four categories are descriptive labels for this series, not classifications from the standards:
 
 - **Native**: part of the protocol's own design. Native does not mean enabled: OPC UA's security mode None is native too.
 - **Profile**: defined by the standard or its organisation as an optional security profile or extension. It has to be selected, supported by both sides and configured.
@@ -116,18 +116,18 @@ The table compares the communication security mechanisms of each family, that is
 
 | Protocol family | Channel (L2) | Message (L3) | Identity and authorization (L4) |
 |---|---|---|---|
-| OPC UA | Native: SecureChannel with Sign or SignAndEncrypt; TLS in WebSocket and HTTPS mappings; mode None exists | Native, configurable: PubSub security modes with group keys from a Security Key Service | Native: application certificates, user identity tokens, role permissions per node |
+| OPC UA | Native: SecureChannel with Sign or SignAndEncrypt; TLS in WebSocket and HTTPS mappings; mode None exists | Native, configurable: PubSub security modes with group keys from a Security Key Service; client/server messages rely on the SecureChannel | Native: application certificates, user identity tokens, role permissions per node |
 | OCPP 2.0.1, 2.1 (1.6 with the security whitepaper) | Profile: TLS in security profiles 2 and 3; profile 1 has none | Signed firmware, signed meter values; OCPP 2.1 signed messages for selected operations | Native: station password (profiles 1, 2) or client certificate (profile 3); ID tokens for drivers |
 | OpenADR 3 | Native: HTTPS with a server certificate | Optional signatures on webhook payloads; REST messages rely on TLS | Native in authenticated deployments: OAuth 2.0 client credentials; non-authenticating VTNs exist |
-| IEEE 2030.5 (2018, 2023) | Native: mutual TLS with device certificates; a mandatory cipher suite | Inherited from TLS | Native: certificate-derived device identifiers (manufacturing PKI) and server-side registration and access decisions |
+| IEEE 2030.5 (2018, 2023) | Native: mutual TLS with device certificates; a mandatory cipher suite (2018) | None beyond TLS | Native: certificate-derived device identifiers (2018 manufacturing PKI) and server-side registration and access decisions |
 | Modbus, SunSpec | Profile: Modbus/TCP Security, mutual TLS on port 802; integrity-only suites allowed | None | Profile: role in the client certificate; role-to-rights rules defined by the vendor |
 | BACnet | Profile: BACnet/SC, TLS 1.3 to a hub or directly between nodes | None beyond the secure datalink | Profile: node certificates; service and object access decided by the device |
-| EtherNet/IP | Profile: CIP Security, TLS for explicit messages, DTLS for class 0 and 1 I/O | Inherited: Integrity Profile; Confidentiality Profile adds encryption | Profile: certificates or pre-shared keys; CIP User Authentication with roles; resource-constrained profile |
+| EtherNet/IP | Profile: CIP Security, TLS for explicit messages, DTLS for class 0 and 1 I/O | None beyond the channel: the Integrity and Confidentiality Profiles protect the TLS and DTLS channels | Profile: certificates or pre-shared keys; CIP User Authentication with roles; resource-constrained profile |
 | Sparkplug B | Inherited: MQTT over TLS, configured in the broker (non-normative guidance) | None | Inherited from MQTT: client credentials and broker topic access lists |
 | DNP3 | Profile: TLS (IEC 62351-3) | Profile: Secure Authentication v5 on critical functions; DNP3 Security Layer (newer) on all protected messages, with encryption | Profile: users and update keys (SAv5); new authorization management in development |
 | IEC 60870-5 | Profile: TLS for 104 (IEC 62351-3) | Profile: IEC 62351-5:2023 with IEC TS 60870-5-7:2025 for 101 and 104 | Profile: role-based access (IEC 62351-8) |
 | IEC 61850 | Profile: TLS for MMS (IEC 62351-3) | Profile: application-layer security for MMS (IEC 62351-4); MAC on GOOSE and Sampled Values (IEC 62351-6) | Profile: role-based access (IEC 62351-8) |
-| KNX | Profile: KNX IP Secure, sessions for tunnelling, shared backbone key for routing | Profile: KNX Data Secure, on any medium | Profile: keys commissioned per device and group address |
+| KNX | Profile: KNX IP Secure, sessions for tunnelling, shared backbone key for routing | Profile: KNX Data Secure, on any medium, end to end through transparent routers | Profile: keys commissioned per device and group address |
 | Siemens S7comm | None in classic S7comm | None | External to the protocol: controller access levels and passwords, varying by CPU generation |
 | PROFINET | Profile: V2.5 security (secure cell, secure access, secure real-time); products starting | Profile: integrity, authentication and optional confidentiality for real-time data in the higher security classes | Profile: certificate-based authentication; DCP restrictions and signed GSD files at the base level |
 | CAN, CANopen | None in base CAN | CANsec for CAN XL (CiA 613-2, draft specification proposal); CiA 720 for CANopen in development | None in base CANopen; some CiA profiles add security-related measures |
@@ -146,7 +146,7 @@ Each post returns to the same four situations, so that the mechanisms stay attac
 
 **An AI agent through an MCP server and a gateway.** An AI agent is asked to lower an inverter's power limit. It calls a tool on an MCP server, which calls a gateway, which writes a Modbus register. Every hop can be authenticated, and still the inverter can only tell which system sent the write: the gateway's certificate with Modbus/TCP Security, or only a network address without it.
 
-![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated.](../../assets/blog/security-series/gateway-trust.svg)
+![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, optionally passing a delegation token, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated.](../../assets/blog/security-series/gateway-trust.svg)
 
 The last example is illustrative, not a description of what every MCP deployment provides, and it carries the sentence that runs through the whole series:
 
@@ -197,16 +197,16 @@ OT Fabric builds open-source implementations of the protocols in this series, an
 
 - Security architecture: NIST [SP 800-82 Rev. 3, Guide to OT Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final); IEC 62443 (zones and conduits).
 - TLS: IETF [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446) and [RFC 9325](https://www.rfc-editor.org/rfc/rfc9325).
-- OPC UA: OPC 10000-2, -6 and -14 in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- OPC UA: [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8), OPC 10000-6 and -14 in the [OPC UA online reference](https://reference.opcfoundation.org/).
 - OCPP: Open Charge Alliance [specifications and whitepapers](https://openchargealliance.org/whitepapers/), including the OCPP 1.6 security whitepaper.
 - OpenADR: [OpenADR 3 specification resources](https://www.openadr.org/openadr-3-0).
 - IEEE 2030.5: [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/).
 - Modbus: Modbus Organization, [Modbus/TCP Security protocol specification](https://www.modbus.org/specs.php).
 - BACnet: ASHRAE 135, Annex AB (BACnet Secure Connect), and [BACnet International resources](https://www.bacnetinternational.org/).
-- EtherNet/IP: ODVA, [CIP Security](https://www.odva.org/).
+- EtherNet/IP: ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/).
 - Sparkplug: Eclipse Sparkplug 3.0 specification, also ISO/IEC 20237:2023.
 - DNP3: IEEE 1815-2012; DNP Users Group, [DNP3 Security Layer](https://www.dnp.org/).
-- IEC 60870-5 and IEC 61850: IEC 62351-3, -4, -5:2023, -6, -8 and -9; IEC TS 60870-5-7:2025; all in the [IEC webstore](https://webstore.iec.ch/).
-- KNX: KNX Association, [KNX Secure](https://www.knx.org/).
+- IEC 60870-5 and IEC 61850: [IEC 62351-3:2023](https://webstore.iec.ch/en/publication/68410), IEC 62351-4, [IEC 62351-5:2023](https://webstore.iec.ch/en/publication/65511), IEC 62351-6, -8 and [-9:2023](https://webstore.iec.ch/en/publication/66864); [IEC TS 60870-5-7:2025](https://webstore.iec.ch/en/publication/87773).
+- KNX: KNX Association, [KNX Data Secure](https://support.knx.org/hc/en-us/articles/360012689639-KNX-Data-Secure).
 - PROFINET: PI, [PROFINET security](https://www.profinet.com/profinet-explained/security) and [specification downloads](https://www.profibus.com/profinet-specification).
 - CAN: CAN in Automation, [CiA 613 series](https://www.can-cia.org/can-knowledge/cia-613-series-can-xl-add-on-services).

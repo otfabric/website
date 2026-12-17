@@ -65,7 +65,7 @@ Three of the four protocols come from power systems, and their security is defin
 
 The 2023 edition of IEC 62351-5 is a substantial redesign. It establishes security per association between two stations, removes the earlier challenge/reply and aggressive modes in favour of a secure data exchange, adds authenticated encryption, and adds event monitoring. It also revised the asymmetric method for changing update keys and removed the user management and symmetric update-key method of the earlier specification. The second edition of IEC TS 60870-5-7, published in 2025, gives the message formats for 101 and 104, adds role-based access control from IEC 62351-8, multicast key management for unbalanced 101 links and session initiation, and excludes 102 and 103; users of 103 are directed to IEC 61850. For 104, it is used together with TLS from IEC 62351-3.
 
-**Security mechanisms.** Under the 2023 approach, two stations establish a security association, derive session keys, and then exchange protected messages with authentication codes and sequence numbers, optionally encrypted. Roles from IEC 62351-8 bind what a peer may do to its identity. Which operations a profile protects and which encryption options it selects are set in the profile, so check them rather than assume full coverage.
+**Security mechanisms.** Under the 2023 approach, the stations establish a security association. The controlling station distributes session keys using the specified key-management procedures, after which protected data exchanges use authentication codes and sequence numbers, with authenticated encryption where the applicable profile provides it. Roles from IEC 62351-8 bind what a peer may do to its identity. Which operations a profile protects and which encryption options it selects are set in the profile, so check them rather than assume full coverage.
 
 A security association protects communication between its two endpoints. When a station gateway terminates a telecontrol operation and issues a new one on another link, the association, and the proof it carried, ends at the gateway.
 
@@ -131,7 +131,7 @@ A security association protects communication between its two endpoints. When a 
 The four protocols reached the same architecture from different directions, and they share most of its trade-offs.
 
 - **What is protected.** Critical functions in DNP3 SAv5, and all protected messages in the DNP3 Security Layer; the messages the profile protects under the 2023 IEC 62351-5; every GOOSE and Sampled Values frame under IEC 62351-6; every secure telegram in KNX Data Secure.
-- **How freshness is proven.** Challenges in DNP3 SAv5; a secure association in DNP3-SL; sequence numbers in IEC 62351-5:2023 and KNX Data Secure; counters and time-related information in IEC 62351-6.
+- **How replay is detected.** Challenges in DNP3 SAv5; the anti-replay mechanism of the secure data exchange in DNP3-SL, not the association as such; sequence numbers in IEC 62351-5:2023 and KNX Data Secure; counters and time-related information in IEC 62351-6.
 - **Confidentiality.** None in DNP3 SAv5; authenticated encryption in DNP3-SL and, optionally, in IEC 62351-5:2023; optional and discouraged on the fastest IEC 61850 paths; included in KNX Data Secure.
 - **Keys.** Pairwise keys in DNP3 and IEC 60870-5, plus multicast keys for unbalanced IEC 101 under IEC TS 60870-5-7:2025; group keys from a key distribution centre in IEC 61850; group keys from the engineering tool in KNX.
 - **Who can produce an accepted message.** Anyone with the key: the peer in a pairwise design, every group member in a multicast design.
@@ -157,7 +157,7 @@ The last spotlight turns to protocols whose classic forms have none of this, and
 ## References
 
 - IEEE 1815-2012 (DNP3, including Secure Authentication version 5); IEEE P1815 draft revision; DNP Users Group, [DNP3 Security Layer and Authorization Management Protocol](https://www.dnp.org/).
-- IEC 62351-3 (TLS profiles), IEC 62351-4:2018 with Amendment 1:2020 (MMS), IEC 62351-5:2023 (IEC 60870-5 and derivatives), IEC 62351-6:2020 (IEC 61850 GOOSE and Sampled Values), IEC 62351-8 (role-based access control) and IEC 62351-9:2023 (key management), in the [IEC webstore](https://webstore.iec.ch/).
-- IEC TS 60870-5-7:2025 (security extensions to IEC 60870-5-101 and -104).
+- [IEC 62351-3:2023](https://webstore.iec.ch/en/publication/68410) (TLS profiles), IEC 62351-4:2018 with Amendment 1:2020 (MMS), [IEC 62351-5:2023](https://webstore.iec.ch/en/publication/65511) (IEC 60870-5 and derivatives), IEC 62351-6:2020 (IEC 61850 GOOSE and Sampled Values), IEC 62351-8 (role-based access control) and [IEC 62351-9:2023](https://webstore.iec.ch/en/publication/66864) (key management).
+- [IEC TS 60870-5-7:2025](https://webstore.iec.ch/en/publication/87773) (security extensions to IEC 60870-5-101 and -104).
 - IETF, [RFC 6407: The Group Domain of Interpretation (GDOI)](https://www.rfc-editor.org/rfc/rfc6407).
-- KNX Association, [KNX Secure](https://www.knx.org/) (KNX Data Secure and KNX IP Secure) and the KNX Secure application notes.
+- KNX Association, [KNX Data Secure](https://support.knx.org/hc/en-us/articles/360012689639-KNX-Data-Secure) and KNX IP Secure documentation and the KNX Secure application notes.
