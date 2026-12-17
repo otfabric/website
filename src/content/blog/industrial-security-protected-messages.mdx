@@ -1,0 +1,142 @@
+---
+title: 'Protected messages: DNP3, IEC 60870-5, IEC 61850 and KNX'
+description: When a channel cannot reach, the message has to carry its own proof. DNP3 Secure Authentication, IEC 62351-5 for IEC 60870-5, IEC 62351-6 for IEC 61850 GOOSE and Sampled Values, and KNX Data Secure protect individual messages across serial links, multicast and intermediaries. How they work, what they cost, and why key management decides whether they work in practice.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, scada, energy]
+cover:
+  alt: Four protocols whose messages carry an authentication code and a freshness value. DNP3 with Secure Authentication, IEC 60870-5 with IEC 62351-5, IEC 61850 with IEC 62351-6 for GOOSE and Sampled Values, and KNX with KNX Data Secure.
+  image: ../../assets/blog/security-series/cover-messages.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+A breaker command from a control centre may travel over a serial radio link, through a front-end processor and a station gateway, and end as a multicast trip message on a substation bus. A light switch in a building sends one telegram on a twisted-pair line that an IP router forwards to a dozen actuators. Neither path has a single connection that TLS could protect end to end, and parts of both have no connection at all.
+
+For these situations, the protocols in this post put the protection into the message. The <SeriesLink to="industrial-secure-channels-secure-messages">post on channels and messages</SeriesLink> explained the general idea. This spotlight asks: **how can individual messages be protected when channel security is insufficient?** And what does it take to make message security work in the field?
+
+<SeriesNav current="industrial-security-protected-messages" />
+
+Three of the four protocols come from power systems, and their security is defined largely in one family of standards, IEC 62351. The fourth, KNX, comes from buildings and reached a similar design independently. The figure shows how the power-system pieces fit together in the breaker example.
+
+![Operating a breaker with power system security profiles. A control centre reaches the station gateway over IEC 60870-5-104 or DNP3, with TLS from IEC 62351-3 and message authentication from IEC 62351-5 or DNP3 Secure Authentication. Inside the station, the gateway reaches the bay controller over IEC 61850 MMS with TLS from IEC 62351-3 and -4. The bay controller sends a GOOSE trip to protection relays with a MAC from IEC 62351-6, using group keys from a key distribution centre defined in IEC 62351-9. Role-based access from IEC 62351-8 can apply at each step.](../../assets/blog/security-series/substation.svg)
+
+## DNP3: authenticating what matters
+
+**Original trust model.** DNP3 was developed in the early 1990s for communication between control centres and remote outstations in electric and water utilities, over serial links and radio, later over TCP and UDP. The communication path was private and slow, and the protocol was designed for reliability over it: event buffers, confirmations, integrity polls. It authenticated nothing.
+
+**Security evolution.** The DNP Users Group added Secure Authentication as an extension of the protocol. Version 2 was the first widely published version; version 5, included in IEEE 1815-2012, was aligned with the IEC 62351-5 approach of the time. A later version 6 revised the design again. Independently of Secure Authentication, DNP3 over TCP can be protected with TLS as profiled by IEC 62351-3.
+
+**Security mechanisms.**
+
+- **Challenge-response for critical functions.** When an outstation receives a critical request, such as operate, direct operate, write, or a restart, it replies with a challenge. The master answers with an HMAC over the challenge and the request, using the current session key. Only then does the outstation act.
+- **Aggressive mode.** To save a round trip, a master can include an authentication code in the critical request itself, computed with information from the previous challenge.
+- **Session keys and update keys.** Separate session keys protect each direction and are changed regularly. They are distributed under a longer-lived update key, which belongs to a user.
+- **Users.** Secure Authentication has a notion of users, each with an update key, so an outstation can in principle tell which user a request is authorized for. Version 5 defined both symmetric and asymmetric methods for changing update keys.
+- **Statistics.** Outstations count authentication failures and related events, which makes attacks and misconfiguration visible.
+
+**Limitations and trade-offs.**
+
+- **No confidentiality.** Secure Authentication authenticates; it does not encrypt. TLS adds confidentiality on TCP, but not on serial links.
+- **Partial coverage.** Only functions designated as critical are challenged, which keeps bandwidth low and leaves routine polling unauthenticated unless configured otherwise.
+- **Keys in every master and outstation.** Each master and outstation pair needs provisioned update keys, and a station gateway that speaks to many outstations needs keys for all of them.
+- **Users are often one user.** Many deployments configure a single default user, which turns the user model into a device model.
+- **Adoption.** Secure Authentication has been available for well over a decade, and many DNP3 links in service still do not use it, largely because of key management and mixed device support.
+
+**Practical implications.** Use Secure Authentication on links that carry controls, and TLS on TCP links where confidentiality matters. Plan key provisioning and rotation as an operational process, including what happens when an outstation is replaced. Watch the security statistics: a rising count of failed authentications is either an attack or a key problem, and both need attention.
+
+## IEC 60870-5: from 2013 to a redesign in 2023
+
+**Original trust model.** IEC 60870-5-101 (serial) and -104 (TCP) are the European counterpart to DNP3 for telecontrol, widely used between control centres and substations. Like DNP3, they assumed a private communication path and carry no authentication.
+
+**Security evolution.** IEC 62351-5 defines application-layer security for IEC 60870-5 and derived protocols. Its first form, a 2013 technical specification, followed the same challenge-response approach as DNP3 Secure Authentication version 5, and IEC TS 60870-5-7 described how to carry it in 101 and 104 messages.
+
+The 2023 edition of IEC 62351-5 is a substantial redesign. It establishes security per association between two stations, removes the earlier challenge/reply and aggressive modes in favour of a secure data exchange, adds authenticated encryption, and adds event monitoring. It also revised the asymmetric method for changing update keys and removed the user management and symmetric update-key method of the earlier specification. The second edition of IEC TS 60870-5-7, published in 2025, gives the message formats for 101 and 104, adds role-based access control from IEC 62351-8, multicast key management for unbalanced 101 links and session initiation, and excludes 102 and 103; users of 103 are directed to IEC 61850. For 104, it is used together with TLS from IEC 62351-3.
+
+**Security mechanisms.** Under the 2023 approach, two stations establish a security association, derive session keys, and then exchange protected messages with authentication codes and sequence numbers, optionally encrypted. Roles from IEC 62351-8 bind what a peer may do to its identity.
+
+**Limitations and trade-offs.**
+
+- **Two generations.** Devices built to the 2013 specification and to the 2023 standard implement different security designs. "IEC 62351-5 support" needs an edition to mean anything.
+- **Serial bandwidth.** On 101 links, every byte of security overhead competes with process data.
+- **Ecosystem maturity.** The redesign is recent, and multi-vendor interoperability of the new profile is still being built up.
+- **Key and role management.** As with DNP3, the cryptography is the easy part; provisioning, roles and rotation across a fleet of stations are the work.
+
+**Practical implications.** Specify the edition and the profile in procurement, not just the standard number. On 104, combine TLS for the channel with IEC 62351-5 for end-to-end authentication of controls. Plan how security associations are re-established after a station restart or a link failure, because that is part of recovery, not only of security.
+
+## IEC 61850: fast multicast with group keys
+
+**Original trust model.** IEC 61850 standardised substation automation in the early 2000s: MMS for client/server communication, GOOSE for fast event messages such as trips and interlocks, and Sampled Values for digitised measurements. GOOSE and Sampled Values are Ethernet multicast, with timing requirements of a few milliseconds. The station bus was assumed to be inside a physically protected substation.
+
+**Security evolution.** IEC 62351 added security in several parts: part 3 profiles TLS, part 4 secures MMS, part 6 secures GOOSE and Sampled Values, part 8 defines role-based access control and part 9 key management. Part 6 was revised in 2020. A newer work item, IEC 62351-16, looks at MACsec for GOOSE and Sampled Values at the Ethernet layer.
+
+**Security mechanisms.**
+
+- **MMS** is protected with TLS (IEC 62351-3), with IEC 62351-4 defining how MMS uses it and adding application-level authentication.
+- **GOOSE and Sampled Values** carry a MAC in an extension of the frame, computed with a group key shared by the publisher and its subscribers. Encryption is optional, and the standard recommends against it where delivery must happen in 3 ms or less. AES-GCM is defined for the layer 2 variants.
+- **Group keys** come from a key distribution centre, specified in IEC 62351-9 using the GDOI protocol, which distributes and rotates keys for each multicast group.
+- **Roles** from IEC 62351-8 can restrict what an authenticated MMS client may do on a device.
+
+**Limitations and trade-offs.**
+
+- **A group key authenticates the group.** Any device that holds the key for a GOOSE group can produce messages that every subscriber accepts. A MAC proves membership, not which member sent the message.
+- **Time is the budget.** Every MAC computation has to fit into the protection timing, on the device's own processor, for every message. That is why integrity is mandatory and encryption is not.
+- **The key distribution centre is new critical infrastructure.** If it is unavailable when keys must rotate, protection functions depend on how devices behave with expiring keys.
+- **Partial deployment.** A substation with some secured and some unsecured publishers needs subscribers that know which is which, or the unsecured path stays open.
+- **Safety models are not security.** IEC 61850 control models such as select-before-operate with enhanced security improve operational safety. They do not authenticate anything.
+
+**Practical implications.** Design key distribution with the same availability as protection itself, including what a relay does when it cannot obtain a new key. Treat any device that holds a GOOSE group key as able to trip the breakers that group controls. Use TLS and roles on MMS for engineering and SCADA access, where the timing budget allows it.
+
+## KNX: secure telegrams on any medium
+
+**Original trust model.** KNX descends from the European Installation Bus of the early 1990s. Sensors and actuators communicate over twisted pair, powerline, radio or IP, mostly through group telegrams: a switch writes a value to a group address, and every actuator linked to it acts. Anyone with access to the bus could send any telegram, and in buildings, the bus is often reachable from a socket box.
+
+**Security evolution.** The KNX Association added KNX Secure in two parts: KNX IP Secure for IP communication and KNX Data Secure for telegrams. Both are configured with the standard engineering tool, ETS, from version 5.5, and secure and plain devices can coexist in one installation.
+
+![The two KNX security mechanisms. KNX IP Secure protects KNXnet/IP tunnelling and routing between IP devices, such as a visualisation and an IP router, with a session. KNX Data Secure protects individual telegrams end to end, from a sensor on twisted pair through an IP router to an actuator, with AES-128 CCM and a sequence number, so the router forwards the telegram without being able to change it.](../../assets/blog/security-series/knx-secure.svg)
+
+**Security mechanisms.**
+
+- **KNX Data Secure** protects individual telegrams with AES-128 in CCM mode, which provides authentication and encryption, and a sequence number for freshness. It works on every KNX medium, including twisted pair, and across IP routers, which forward the telegram without being able to change it.
+- **KNX IP Secure** wraps KNXnet/IP tunnelling and routing. Tunnelling uses a session with a key exchange and device authentication; routing over IP multicast uses a shared backbone key.
+- **Commissioning keys.** Each secure device ships with a factory device setup key, typically printed on the device or as a QR code. ETS uses it once to give the device its own tool key, and then distributes the runtime keys for the device's group addresses.
+
+**Limitations and trade-offs.**
+
+- **Group keys again.** Every device that holds the key for a group address can write to it. That is how KNX group communication works, secure or not.
+- **Mixed installations.** A group with plain members cannot be fully secure, and a plain device on the bus can still send plain telegrams to anything that accepts them.
+- **The project file holds the keys.** The ETS project contains every key in the installation. Its protection, backup and handover are part of the building's security.
+- **Factory keys are physical.** Lost labels or photographed QR codes are a lifecycle problem: replacing or recommissioning a device needs its factory key.
+- **Telegram overhead.** Secure telegrams are longer, which matters on slow twisted-pair lines with many devices.
+
+**Practical implications.** Use Data Secure for anything that affects safety, access or security functions, such as door locks, alarms and blinds on escape routes, and IP Secure for every KNXnet/IP interface. Treat the ETS project as a key store. Record and protect factory keys at installation, because the building will outlive the people who installed it.
+
+## Comparison
+
+The four protocols reached the same architecture from different directions, and they share most of its trade-offs.
+
+- **What is protected.** Critical functions in DNP3 Secure Authentication; every protected message under the 2023 IEC 62351-5; every GOOSE and Sampled Values frame under IEC 62351-6; every secure telegram in KNX Data Secure.
+- **How freshness is proven.** Challenges in classic DNP3 Secure Authentication; sequence numbers in IEC 62351-5:2023, IEC 62351-6 and KNX Data Secure.
+- **Confidentiality.** None in DNP3 Secure Authentication; optional authenticated encryption in IEC 62351-5:2023; optional and discouraged on the fastest IEC 61850 paths; included in KNX Data Secure.
+- **Keys.** Pairwise update and session keys in DNP3 and IEC 60870-5; group keys from a key distribution centre in IEC 61850; group keys from the engineering tool in KNX.
+- **Who can forge.** Anyone with the key: the master in a pairwise design, every group member in a multicast design.
+
+<Callout title="The shared insight">
+Message security is what makes protection possible where channels cannot reach: across serial links, through intermediaries and on multicast. Its price is key management. Every one of these mechanisms is cryptographically sound, and every one of them succeeds or fails in the field on how keys are provisioned, distributed, rotated and recovered.
+</Callout>
+
+## What this means for software architecture
+
+**Treat key management as a system, not a setting.** Provisioning, rotation, recovery after restart and replacement of devices need owners, tools and monitoring. A key distribution centre or an engineering project file is as critical as the devices it serves.
+
+**Specify editions and profiles.** "Supports IEC 62351" or "supports Secure Authentication" says little without the part, the edition and the functions covered.
+
+**Model group membership as authority.** In multicast designs, holding a group key means being able to command the group. Grant it like a permission.
+
+**Make verification failures visible.** Authentication statistics, security events and rejected telegrams are the early warning of both attacks and broken key rotation.
+
+The last spotlight turns to protocols where none of this is deployed today: <SeriesLink to="industrial-security-legacy-real-time">S7comm, PROFINET and CAN</SeriesLink>, and the constrained trust boundaries around them.
+
+*The message carries the proof. The keys carry the weight.*
