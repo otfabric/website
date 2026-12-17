@@ -1,0 +1,191 @@
+---
+title: 'Secure channels and secure messages: where cryptography belongs in OT'
+description: A secure channel protects communication between two cryptographic endpoints; a secure message carries its own proof. Industrial protocols use both, and the difference decides what survives a transparent router, what ends at a protocol gateway, and what works on multicast, serial links and tight timing budgets. A comparison across DNP3, IEC 61850, IEC 60870-5, KNX, OPC UA, OCPP and Modbus, with replay, timeliness, confidentiality and failure behaviour.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, software-architecture, cryptography]
+cover:
+  alt: Two ways to apply cryptography. Above, a channel protects a client-to-gateway and a gateway-to-device connection, and ends at every terminating endpoint. Below, a publisher sends one message to three subscribers, and the authentication code travels with the message.
+  image: ../../assets/blog/security-series/cover-channels-messages.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+A control centre sends a command to open a breaker. Between the operator's screen and the breaker's trip coil, the command may cross a WAN link, a front-end processor, a station gateway, a serial line and a station bus. Which parts of that path should be protected, and by what?
+
+The most common answer in IT is "use TLS". In OT that answer is often right and sometimes insufficient. TLS protects communication between two cryptographic endpoints. It is not designed for a multicast frame that has no connection, and on a slow serial link or inside a tight real-time budget, a handshake-based channel may be impractical for the traffic itself, even when keys can be agreed beforehand. For those cases, industrial protocols also define protection that travels inside the message.
+
+This post asks one question: **where should cryptographic protection be applied, and why?** It is the most technical post of the series, and the one the others build on.
+
+<SeriesNav current="industrial-secure-channels-secure-messages" />
+
+## Five properties, not one
+
+"Secure" hides several properties that this post keeps apart, because different mechanisms provide different subsets of them:
+
+| Property | What it means |
+|---|---|
+| Integrity | The protected data was not modified. |
+| Authenticity | The data came from a holder of the relevant credential. |
+| Replay protection | A protected message that was already accepted is not accepted again. |
+| Timeliness | The data is recent enough to still be useful. |
+| Semantic validity | The operation is still appropriate for the current state of the process. |
+
+Confidentiality is a sixth property, and it is optional in many industrial security profiles. Cryptography provides the first three directly. Timeliness needs authenticated time or a bounded exchange, and semantic validity is always a question for the application.
+
+## Two places to put cryptography
+
+There are two basic options. A **secure channel** establishes a security context between two endpoints, authenticates one or both of them, and then protects everything that travels between them. A **secure message** carries its own protection: an authentication code, a digital signature or authenticated encryption, together with something that lets the receiver detect replays.
+
+![A command from a control centre to an outstation through an intermediary. With channel security, two TLS connections protect each hop, and a terminating gateway sees and could change the plain command between them. With message security, the command carries an authentication code computed with a key shared by the two ends, so a transparent forwarder can pass it on but not change it without detection; a gateway that terminates the protocol and regenerates the command ends that protection too. For multicast, such as GOOSE, there is no connection-oriented channel, so protection usually travels in the message.](../../assets/blog/security-series/channel-ends.svg)
+
+The difference is not strength. Both can use the same algorithms. The difference is **scope**: where the protection starts and where it ends.
+
+- A channel ends at its cryptographic endpoint. A gateway, broker or proxy that terminates the connection is such an endpoint, and a new channel starts on the other side. In between, the message is in the clear inside that intermediary. A router or switch that only forwards packets does not end the channel.
+- A message proof ends where its verification context ends. If the control centre and the outstation share the key, and the device in between forwards the protected message unchanged, the outstation can detect any modification. If the device in between terminates the protocol, interprets the command and generates a new one, as most protocol gateways do, the original proof ends there too. The new command carries the gateway's protection, not the originator's.
+
+So message security does not survive gateways in general. It survives transparent forwarding, and some protocols define application-layer associations that are designed to cross particular intermediaries. Most of the design decisions in industrial security follow from where the endpoints really are.
+
+## What a secure channel gives you
+
+TLS, DTLS and protocol-specific secure channels establish fresh session keys, protect the integrity of everything on the connection, and, with cipher suites that encrypt, keep it confidential. How the endpoints are authenticated depends on the configuration:
+
+- **Server-authenticated TLS**, as in ordinary HTTPS, proves the server's identity to the client. The client may then authenticate at the application layer with a password or a token.
+- **Mutual TLS** in the usual sense authenticates both endpoints with certificates. TLS can also authenticate both sides with a pre-shared key, which proves possession of a shared secret rather than a certificate identity.
+- **Integrity-only cipher suites** exist for TLS 1.2 (the NULL-encryption suites that Modbus/TCP Security allows) and for TLS 1.3 ([RFC 9150](https://www.rfc-editor.org/rfc/rfc9150)): they authenticate and protect integrity without encrypting.
+
+Within an established TLS connection, records cannot be replayed or reordered without detection, and a record missing from the middle of the stream breaks the record sequence. Truncation at the end is detected only if the application checks for a proper closure rather than treating a dropped connection as the end of the data. Two qualifications matter for OT. TLS 1.3 early data, also called 0-RTT, does not have this protection and can be replayed, so it must not carry operations whose repetition could have an effect. DTLS, used over UDP, offers replay detection as a mechanism that the base protocol leaves optional, although a particular industrial profile may require it. And no TLS mechanism stops an application from retrying or duplicating an operation by itself.
+
+That is why a secure channel is a natural choice for protocols that run over TCP between two known parties:
+
+- **OPC UA** defines its own SecureChannel for its binary TCP protocol, which the specification describes as similar to TLS. Its WebSocket mappings use TLS, and depending on the mapping, can combine it with OPC UA's own message security.
+- **OCPP**, **OpenADR** and **IEEE 2030.5** run over HTTP or WebSockets with TLS in their secured configurations. OCPP's lowest security profile runs over an unencrypted WebSocket, which is why it is reserved for networks protected by other means.
+- **Modbus/TCP Security**, **BACnet Secure Connect** and **CIP Security** for EtherNet/IP wrap existing application messages in TLS, and in the case of CIP Security, DTLS for UDP-based I/O.
+- **IEC 62351-3** profiles TLS for TCP-based power system protocols: IEC 60870-5-104, DNP3 over TCP and IEC 61850 MMS. It adds rules that matter in OT, such as renewing session keys on links that stay up for months and checking certificate revocation.
+
+### Where a channel stops helping
+
+**It ends at every terminating intermediary.** A control centre that reaches a substation through a front-end processor and a station gateway has two or three channels, not one. Each terminating intermediary sees every command in the clear. The <SeriesLink to="industrial-identity-authorization-gateways">next post</SeriesLink> is about what that means for identity.
+
+**It needs a connection.** GOOSE, Sampled Values, KNX group telegrams, OPC UA PubSub over UDP and CAN frames are sent once to many receivers. A connection-oriented channel between two peers does not fit them, although link-layer mechanisms such as MACsec can protect a segment hop by hop.
+
+**It costs bandwidth and time.** On a slow serial link, or for traffic with a millisecond budget, a channel's handshake and record overhead can be impractical. The handshake can often happen before time-critical traffic starts; the per-message overhead and processing remain.
+
+**It authenticates the endpoint, not the request.** A valid TLS session to an outstation tells the outstation which system is on the other end. It says nothing about whether this particular command was meant to be sent, or by whom.
+
+## What a secure message gives you
+
+A message-level mechanism protects the message itself. The most common form in OT is a message authentication code (MAC) computed with a shared key over the message content and a freshness value, such as a counter or a challenge. Digital signatures, which identify a single signer, and authenticated encryption, which adds confidentiality, are alternatives. The receiver verifies the protection with its own key and checks the freshness value against its state.
+
+Four families use this pattern as their main protection:
+
+- **DNP3 Secure Authentication**, in its widely implemented version 5 (IEEE 1815-2012), protects critical functions such as operate, write and restart with an HMAC-based challenge-response, without encryption. The DNP Users Group has since developed the **DNP3 Security Layer** (DNP3-SL), formerly known as version 6, which protects all messages in a secure association and supports authenticated encryption. It is intended for the next revision of IEEE 1815. The <SeriesLink to="industrial-security-protected-messages">protected messages spotlight</SeriesLink> compares the two.
+- **IEC 62351-5** does the same job for IEC 60870-5-101 and -104. Its 2013 technical specification followed the challenge-response approach; the 2023 International Standard establishes a security association per pair of stations, protects data exchange within it, and adds authenticated encryption and event monitoring. IEC TS 60870-5-7:2025 gives the message formats for 101 and 104.
+- **IEC 62351-6** adds a MAC to IEC 61850 GOOSE and Sampled Values frames. Keys for these multicast groups come from a key distribution centre defined in IEC 62351-9.
+- **KNX Data Secure** protects individual telegrams with AES-128 in CCM mode and a sequence number, on any KNX medium, including twisted pair.
+
+OPC UA PubSub belongs here too: depending on the configured security mode, published messages are signed, or signed and encrypted, with group keys from a Security Key Service. Mode None is also available.
+
+The strengths are the mirror image of the channel's limits. A message proof survives transparent forwarding by devices that do not hold the key, works for multicast, fits on serial links (DNP3 Secure Authentication and IEC 62351-5 were designed with serial in mind), and lets a design choose which functions to protect.
+
+### Where message security costs more
+
+**Key distribution is your problem.** A channel negotiates fresh keys in its handshake. A multicast group cannot: every publisher and subscriber needs the key material, delivered and rotated by something else. IEC 62351-9 defines that for IEC 61850; KNX uses keys set during commissioning by the engineering tool; DNP3 Secure Authentication uses update keys provisioned per user and per outstation.
+
+**Replay protection needs state.** A receiver must remember which counter values it has accepted within the current security context. Many designs accept a window of values, so that out-of-order delivery does not cause rejections. After a restart, a receiver either keeps that state or establishes a new security context with fresh keys, in which old messages no longer verify. The specification decides which.
+
+**Coverage can be partial.** DNP3 Secure Authentication version 5 protects designated critical functions, and routine traffic only if configured to. "The link uses Secure Authentication" is not the same as "every message is authenticated".
+
+**Confidentiality is often optional.** Several message-level mechanisms in OT were designed for integrity first, and add encryption as an option, if at all.
+
+## Integrity and confidentiality
+
+A forged trip command or a modified power setpoint can cause physical harm, which is why integrity and authenticity get the most attention in OT. That is reflected in the designs: DNP3 Secure Authentication version 5 has no encryption, IEC 62351-6 recommends against encrypting GOOSE and Sampled Values in layer 2 applications that must deliver within about 3 ms, and CIP Security provides authenticated communication and integrity protection, with confidentiality through encryption where applicable.
+
+That does not make confidentiality unimportant. It matters for:
+
+- **Credentials and key material**: passwords, tokens and key updates must never travel in the clear.
+- **Firmware and configuration**: they reveal how a system works and may contain secrets.
+- **Personal and commercial data**: OCPP carries driver identifiers and transaction data; IEEE 2030.5 and OpenADR carry information about a customer's consumption.
+- **Process data**: production rates, energy use, occupancy and system state can reveal operational, commercial, personal or security-sensitive information.
+
+The useful question is not "is it encrypted?" but "what would an observer learn, and what would a modifier achieve?". Both answers matter.
+
+## Replay protection is not timeliness
+
+An authentic message can still be the wrong message. A valid "open breaker" captured last week is authentic; replay protection is what stops it from being accepted again. A valid setpoint held back by an intermediary and released an hour later may pass every anti-replay check, because it was never accepted before. It is not a replay. It is late. Protocols address these with different mechanisms.
+
+![Three ways to detect a replayed message. Challenge-response, as in DNP3 Secure Authentication version 5: the receiver of a critical request sends a random challenge, and the sender must answer with an authentication code over the challenge and the request; that makes the exchange fresh, not the command it carries. Counters: each message carries a sequence number that must be new, within the window the receiver accepts for that sender. Channel sequence: TLS numbers its records implicitly, so a replay inside the session fails, but a new session starts again and the application has to reject old commands itself. TLS 1.3 0-RTT early data can be replayed, and DTLS replay detection is optional. None of the three proves that a command is still timely.](../../assets/blog/security-series/freshness.svg)
+
+- **Challenge-response** gives the receiver control: it chooses the random value, so nothing recorded earlier can match. A fresh challenge binds authentication to a recent exchange, subject to the challenge's validity rules. It does not necessarily establish when the underlying command was created or whether it remains operationally valid: a legitimate sender can authenticate, freshly, a command that was queued long before. The cost is an extra round trip, which SAv5's aggressive mode avoids by reusing data from the last challenge with a sequence number.
+- **Authenticated counters** need no round trip, which is why multicast and low-bandwidth protocols use them. A counter is only meaningful because the authentication code covers it. It proves that a message has not been accepted before in this security context, not that it was sent recently.
+- **Channel sequence numbers** protect records within a session. An application that repeats a queued command after reconnecting creates a new, valid operation that no channel can recognise as a duplicate.
+
+Timeliness needs more: authenticated timestamps with synchronised clocks, or explicit validity times inside the command. Short-lived keys bound how long a credential is valid; they do not by themselves establish a command's age. Semantic validity needs the application: command expiry times, schedules with explicit start times as in IEEE 2030.5 and OpenADR, and devices that check whether a command still matches the current state. Select-before-operate in DNP3, IEC 60870-5 and IEC 61850 helps here as an operational safeguard, because a selection times out, but it is not a cryptographic replay protection.
+
+## Multicast, serial and real time
+
+Three kinds of traffic push designs away from channels, each with its own trade-off.
+
+**Multicast.** GOOSE, Sampled Values, KNX group communication and OPC UA PubSub send one message to many receivers. Symmetric group keys are the common choice, because they are efficient for time-sensitive one-to-many traffic. Their limitation is that every holder of the group key can produce messages the others accept, so a MAC proves membership of the group, not which member sent the message. Digital signatures and other constructions can attribute messages to individual senders; whether they fit depends on the algorithm, the hardware, the bandwidth and the timing class.
+
+**Serial and low bandwidth.** IEC 60870-5-101, DNP3 on serial lines and KNX twisted pair run at bit rates where every byte matters. Message-level protection was designed with this in mind: truncated authentication codes, challenges only for critical functions, compact counters. The trade-off is bandwidth and latency on links that were already slow.
+
+**Real time.** A protection trip over GOOSE may have a budget of a few milliseconds end to end, and a PROFINET cycle can be one millisecond or less. Cryptography on that path has to fit within bounded, acceptable latency and jitter on every message, on the device's own processor. That is why IEC 62351-6 defines MACs for GOOSE and Sampled Values, specifies AES-GCM for the layer 2 mappings, and leaves encryption optional where the budget is tightest. The <SeriesLink to="industrial-security-legacy-real-time">legacy and real-time post</SeriesLink> covers how PROFINET and CAN approach the same problem.
+
+## When verification fails
+
+A mechanism is only fully specified once you know what happens when it says no. Three questions matter:
+
+1. **What does the receiver do with a message that fails verification?** It must not act on it. Specifications define whether it is discarded silently or answered with an error: an error helps a legitimate sender diagnose a key mismatch and also tells an attacker that the message reached a security check.
+2. **What does the sender learn?** A DNP3 master whose authentication reply was rejected receives an error and can retry or raise an alarm. A GOOSE publisher learns nothing; for subscribers a rejected message is a missing message, so their supervision has to notice the silence.
+3. **Who finds out?** IEC 62351-5:2023 includes event monitoring; DNP3 Secure Authentication keeps security statistics; OCPP has security event notifications. Elsewhere, a rejected message leaves a trace only if the implementation records it.
+
+Failures also affect availability. An expired certificate typically stops new connections from being established, while existing sessions may continue, depending on the protocol and its policy. A key that rotated on one side but not the other turns protected commands into rejected ones. The response is never to accept unverified commands, but to make these situations visible and recoverable before they happen. The <SeriesLink to="industrial-security-beyond-the-specification">final post</SeriesLink> returns to this.
+
+## Downgrade: the option you forgot to switch off
+
+Much of the protection in this post is optional in its protocol, which creates a quiet risk: an insecure alternative next to the secure one. OPC UA's security mode None, OCPP's lowest security profile, a Modbus device that answers on port 502 as well as on port 802, a DNP3 outstation that also accepts unauthenticated controls from masters that do not use Secure Authentication. An attacker or a misconfiguration can choose the weaker path.
+
+The OPC UA specification states the principle for its own case: the None profile shall be disabled by default. The same principle applies everywhere. A secure profile protects only if the insecure alternative is disabled, or deliberately limited and visible as a decision.
+
+## The running examples
+
+**Reading an inverter.** Modbus has no message-level mechanism, so the cryptographic option is Modbus/TCP Security on the channel, if the inverter supports it. Readings are rarely secret, but their integrity matters when they feed a control loop. If the monitoring path passes a protocol gateway, protection ends there.
+
+**Operating a breaker.** Channel and message protection work together here. TLS (IEC 62351-3) on the WAN connection protects against outsiders and eavesdropping. Message authentication (DNP3 Secure Authentication or IEC 62351-5) protects control functions on serial links and through devices that forward them unchanged; a station gateway that terminates the protocol needs its own association downstream. Inside the station, GOOSE trips can carry a MAC from IEC 62351-6, with group keys and, for the fastest paths, no encryption.
+
+**Managing an EV charger.** Most OCPP messages rely on the channel: TLS with a server certificate, plus a client certificate in the highest profile. Whatever terminates the WebSocket, such as a load balancer in front of the CSMS, sees and could change those messages. Some content carries its own protection: signed firmware, signed meter values for billing, and, where both sides support them, OCPP 2.1 signed messages.
+
+**An AI agent through an MCP server and a gateway.** Every hop can have its own channel: OAuth over HTTPS to the MCP server, mutual TLS to the gateway, Modbus/TCP Security to the inverter. The gateway terminates the request and creates a Modbus write, so no message proof from the agent reaches the inverter. Each hop that terminates the request is a place where it can be checked, and a place where it can be changed.
+
+## What this means for software architecture
+
+**Draw the path, then place the protection.** For each flow, list every component that terminates a connection, terminates the protocol, or only forwards. Channels protect the segments between terminating endpoints; message security protects across transparent forwarders. A protocol gateway is an endpoint for both.
+
+**Use both where the path allows it.** Channel security protects the connection and can provide confidentiality; message security protects selected operations independently of the transport. Power system profiles are designed to be layered this way.
+
+**Treat timeliness and validity as application concerns.** Do not repeat queued commands after a reconnect without deciding whether they are still valid. Give commands an expiry. Never send operations as TLS 1.3 early data.
+
+**Design for the failure path.** Reject what fails verification, record it, tell someone, and plan recovery from certificate and key problems before they happen.
+
+**Treat fallback as a configuration decision, not a default.** Disable insecure modes where both sides support the secure one, and make the active mode visible per connection.
+
+## Conclusion
+
+Secure channels and secure messages are not competitors. A channel protects communication between two cryptographic endpoints; a message proof protects a message as far as its verification context reaches, which includes transparent forwarders and excludes gateways that rebuild the message. OT protocols use channels where they have connections between known parties, and message protection where they have multicast, serial links, forwarding devices or tight timing.
+
+Neither, on its own, says who asked for a command or whether they were allowed to. That is the subject of the next post: <SeriesLink to="industrial-identity-authorization-gateways">identity, authorization and trust across gateways</SeriesLink>.
+
+*Protect the connection. Protect the message. Know where each one ends.*
+
+## References
+
+- IETF, [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) (July 2026, obsoletes RFC 8446 and updates the requirements for TLS 1.2 implementations), including its section on 0-RTT and anti-replay; [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446), the TLS 1.3 edition that existing industrial profiles reference; [RFC 9147: DTLS 1.3](https://www.rfc-editor.org/rfc/rfc9147); [RFC 9325: recommendations for secure use of TLS and DTLS](https://www.rfc-editor.org/rfc/rfc9325); [RFC 9150: TLS 1.3 authentication and integrity-only cipher suites](https://www.rfc-editor.org/rfc/rfc9150).
+- OPC Foundation, [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8) ("Profile None shall be disabled by default"), OPC 10000-6 (Mappings) and OPC 10000-14 (PubSub), in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- [IEC 62351-3:2023](https://webstore.iec.ch/en/publication/68410) (TLS profiles), [IEC 62351-5:2023](https://webstore.iec.ch/en/publication/65511), IEC 62351-6:2020, [IEC 62351-9:2023](https://webstore.iec.ch/en/publication/66864) and [IEC TS 60870-5-7:2025](https://webstore.iec.ch/en/publication/87773).
+- IEEE 1815-2012 (DNP3, Secure Authentication version 5); DNP Users Group, [DNP3 Security Layer publications](https://www.dnp.org/).
+- KNX Association, [KNX Data Secure](https://support.knx.org/hc/en-us/articles/360012689639-KNX-Data-Secure).
+- Open Charge Alliance, [Signed Meter Values whitepaper](https://openchargealliance.org/ocpp-info-whitepapers/signed-meter-values-eichrecht-paper/) (OCPP 1.6 and 2.x) and the OCPP security operations guidance.

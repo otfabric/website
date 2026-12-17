@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 360" width="1000" height="360" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="How each integrated protocol establishes trust before it does work. OPC UA opens a secure channel with application certificates, creates a session and activates it with a user identity token, and then checks each call against role permissions. OCPP with security profile 2 or 3 opens TLS, authenticates the station with a password or client certificate, and starts with a BootNotification. OpenADR 3 with an authenticating VTN uses TLS with a server certificate, obtains an OAuth access token with client credentials from an authorization server, colocated with the VTN in this example, and sends it as a bearer token on every request. IEEE 2030.5 uses mutual TLS; the server derives the device identifier from the client certificate and checks it against its registrations."><rect width="1000" height="360" fill="#F4F6F8"/><rect x="14" y="14" width="235" height="330" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="14" y="14" width="235" height="5" rx="2" fill="#0A7C80"/>
+<text x="28" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">OPC UA</text>
+<text x="28" y="62" font-size="10" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">client/server, UA binary</text>
+<rect x="25.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="64" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Client</text>
+<line x1="64" y1="106" x2="64" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<rect x="160.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="199" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Server</text>
+<line x1="199" y1="106" x2="199" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<line x1="64" y1="130" x2="192.0" y2="130.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="199,130 192.0,133.6 192.0,126.4" fill="#17212B"/>
+<text x="131.5" y="125.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">OpenSecureChannel</text>
+<line x1="64" y1="172" x2="192.0" y2="172.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="199,172 192.0,175.6 192.0,168.4" fill="#17212B"/>
+<text x="131.5" y="167.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">CreateSession</text>
+<line x1="64" y1="214" x2="192.0" y2="214.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="199,214 192.0,217.6 192.0,210.4" fill="#17212B"/>
+<text x="131.5" y="209.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">ActivateSession + user</text>
+<line x1="64" y1="256" x2="192.0" y2="256.0" stroke="#B35A1F" stroke-width="1.6"/>
+<polygon points="199,256 192.0,259.6 192.0,252.4" fill="#B35A1F"/>
+<text x="131.5" y="251.0" font-size="9.5" font-weight="400" fill="#B35A1F" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">Write</text>
+<line x1="199" y1="298" x2="71.0" y2="298.0" stroke="#17212B" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polygon points="64,298 71.0,294.4 71.0,301.6" fill="#17212B"/>
+<text x="131.5" y="293.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">checked against roles</text>
+<text x="131.5" y="328" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">two identities: app and user</text>
+<rect x="262" y="14" width="235" height="330" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="262" y="14" width="235" height="5" rx="2" fill="#0A7C80"/>
+<text x="276" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">OCPP 2.0.1</text>
+<text x="276" y="62" font-size="10" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">profiles 2 and 3</text>
+<rect x="273.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="312" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Station</text>
+<line x1="312" y1="106" x2="312" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<rect x="408.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="447" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">CSMS</text>
+<line x1="447" y1="106" x2="447" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<line x1="312" y1="130" x2="440.0" y2="130.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="447,130 440.0,133.6 440.0,126.4" fill="#17212B"/>
+<text x="379.5" y="125.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS (client cert: profile 3)</text>
+<line x1="312" y1="172" x2="440.0" y2="172.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="447,172 440.0,175.6 440.0,168.4" fill="#17212B"/>
+<text x="379.5" y="167.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">WebSocket + Basic (2)</text>
+<line x1="312" y1="214" x2="440.0" y2="214.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="447,214 440.0,217.6 440.0,210.4" fill="#17212B"/>
+<text x="379.5" y="209.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">BootNotification</text>
+<line x1="447" y1="256" x2="319.0" y2="256.0" stroke="#B35A1F" stroke-width="1.6"/>
+<polygon points="312,256 319.0,252.4 319.0,259.6" fill="#B35A1F"/>
+<text x="379.5" y="251.0" font-size="9.5" font-weight="400" fill="#B35A1F" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">SetChargingProfile</text>
+<line x1="312" y1="298" x2="440.0" y2="298.0" stroke="#0A7C80" stroke-width="1.6"/>
+<polygon points="447,298 440.0,301.6 440.0,294.4" fill="#0A7C80"/>
+<text x="379.5" y="293.0" font-size="9.5" font-weight="400" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">SecurityEventNotif.</text>
+<text x="379.5" y="328" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">the station is the identity</text>
+<rect x="510" y="14" width="235" height="330" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="510" y="14" width="235" height="5" rx="2" fill="#0A7C80"/>
+<text x="524" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">OpenADR 3</text>
+<text x="524" y="62" font-size="10" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">HTTPS, OAuth enabled</text>
+<rect x="521.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="560" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">VEN</text>
+<line x1="560" y1="106" x2="560" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<rect x="656.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="695" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">VTN + AS</text>
+<line x1="695" y1="106" x2="695" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<line x1="560" y1="130" x2="688.0" y2="130.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="695,130 688.0,133.6 688.0,126.4" fill="#17212B"/>
+<text x="627.5" y="125.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS (server cert)</text>
+<line x1="560" y1="172" x2="688.0" y2="172.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="695,172 688.0,175.6 688.0,168.4" fill="#17212B"/>
+<text x="627.5" y="167.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">client credentials</text>
+<line x1="695" y1="214" x2="567.0" y2="214.0" stroke="#17212B" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polygon points="560,214 567.0,210.4 567.0,217.6" fill="#17212B"/>
+<text x="627.5" y="209.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">access token</text>
+<line x1="560" y1="256" x2="688.0" y2="256.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="695,256 688.0,259.6 688.0,252.4" fill="#17212B"/>
+<text x="627.5" y="251.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">GET events + Bearer</text>
+<line x1="560" y1="298" x2="688.0" y2="298.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="695,298 688.0,301.6 688.0,294.4" fill="#17212B"/>
+<text x="627.5" y="293.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">POST report + Bearer</text>
+<text x="627.5" y="328" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">AS: authorization server, colocated</text>
+<rect x="758" y="14" width="235" height="330" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<rect x="758" y="14" width="235" height="5" rx="2" fill="#0A7C80"/>
+<text x="772" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">IEEE 2030.5</text>
+<text x="772" y="62" font-size="10" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">HTTPS, mutual TLS</text>
+<rect x="769.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="808" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Client</text>
+<line x1="808" y1="106" x2="808" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<rect x="904.0" y="78" width="78" height="24" rx="4" fill="#17212B"/>
+<text x="943" y="94" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Server</text>
+<line x1="943" y1="106" x2="943" y2="304" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
+<line x1="808" y1="130" x2="936.0" y2="130.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="943,130 936.0,133.6 936.0,126.4" fill="#17212B"/>
+<text x="875.5" y="125.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS (device cert)</text>
+<line x1="943" y1="172" x2="815.0" y2="172.0" stroke="#17212B" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polygon points="808,172 815.0,168.4 815.0,175.6" fill="#17212B"/>
+<text x="875.5" y="167.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">LFDI = hash(cert)</text>
+<line x1="808" y1="214" x2="936.0" y2="214.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="943,214 936.0,217.6 936.0,210.4" fill="#17212B"/>
+<text x="875.5" y="209.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">GET EndDevice</text>
+<line x1="808" y1="256" x2="936.0" y2="256.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="943,256 936.0,259.6 936.0,252.4" fill="#17212B"/>
+<text x="875.5" y="251.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">GET DERControl</text>
+<line x1="808" y1="298" x2="936.0" y2="298.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="943,298 936.0,301.6 936.0,294.4" fill="#17212B"/>
+<text x="875.5" y="293.0" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">POST Response</text>
+<text x="875.5" y="328" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">identity from the certificate</text></svg>

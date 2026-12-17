@@ -8,7 +8,7 @@ import { longDescription } from './seo';
 import { site } from './site';
 import { byProtocol, ecosystem, otfabricRelease, typeLabels } from './ecosystem';
 import { installHost, psInstall, shInstall, toolsFor } from './install';
-import { protocolSeries } from './series';
+import { protocolSeries, securitySeries } from './series';
 import { formatFee, getOrganizations, kindLabels, organizationsFor, orgPath, questions, answerLabels, type Organization } from './organizations';
 
 /** The registry rows for one protocol as a Markdown table, standing in for <LandscapeTable />. */
@@ -166,9 +166,11 @@ export async function llmsIndex() {
 	const [standards, projects, docs, posts, organizations] = await Promise.all([getStandards(), getProjects(), getDocs(), getPosts(), getOrganizations()]);
 	const available = projects.filter((p) => p.data.status === 'available');
 	const planned = projects.filter((p) => p.data.status === 'planned');
-	// The architecture series in reading order, then every other post newest first.
-	const seriesIds: string[] = protocolSeries.parts.map((part) => part.id);
-	const seriesPosts = seriesIds.map((id) => posts.find((p) => p.id === id)).filter((p) => p !== undefined);
+	// The series in reading order, then every other post newest first.
+	const inOrder = (ids: readonly { id: string }[]) => ids.map(({ id }) => posts.find((p) => p.id === id)).filter((p) => p !== undefined);
+	const seriesPosts = inOrder(protocolSeries.parts);
+	const securityPosts = inOrder(securitySeries.parts);
+	const seriesIds: string[] = [...protocolSeries.parts, ...securitySeries.parts].map((part) => part.id);
 	const otherPosts = posts.filter((p) => !seriesIds.includes(p.id));
 	const line = (title: string, url: string, description?: string) =>
 		`- [${title}](${url})${description ? `: ${description}` : ''}`;
@@ -205,6 +207,13 @@ export async function llmsIndex() {
 					`## Guide series: ${protocolSeries.title}`,
 					'Software architecture for OT, protocol by protocol: how 14 industrial protocols read, write, raise events, assign roles, run in real time, recover sessions and handle time, and how to build a gateway across them. Start with the first post.',
 					seriesPosts.map((p, i) => line(`${i + 1}. ${p.data.title}`, `${site.url}/blog/${p.id}/`, p.data.description)).join('\n'),
+				]
+			: []),
+		...(securityPosts.length
+			? [
+					`## Guide series: ${securitySeries.title}`,
+					'Security architecture for OT: what industrial protocols can and cannot guarantee, layer by layer. Channel and message security, identity and trust across gateways, and how OPC UA, OCPP, OpenADR, IEEE 2030.5, Modbus, BACnet, EtherNet/IP, Sparkplug B, DNP3, IEC 60870-5, IEC 61850, KNX, S7comm, PROFINET, CAN bus and CANopen each introduced security. Start with the first post.',
+					securityPosts.map((p, i) => line(`${i + 1}. ${p.data.title}`, `${site.url}/blog/${p.id}/`, p.data.description)).join('\n'),
 				]
 			: []),
 		...(otherPosts.length

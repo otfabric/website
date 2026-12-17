@@ -7,7 +7,7 @@ import { formatDate, getPosts, readingTime, type Post } from '../../data/blog';
 import { getStandards, standardPath } from '../../data/standards';
 import { absolute, breadcrumbs, ogImage, orgRef } from '../../data/seo';
 import SeriesPager from '../../components/blog/SeriesPager.astro';
-import { protocolSeries } from '../../data/series';
+import { seriesOf } from '../../data/series';
 
 export async function getStaticPaths() {
 	const posts = await getPosts();
@@ -31,8 +31,9 @@ const cover = socialSource ? (await getImage({ src: socialSource, width: 1200, f
 const url = absolute(`/blog/${post.id}/`);
 // Tags that name a protocol or model tie the post to that standard's page.
 const standards = (await getStandards()).filter((s) => data.tags.includes(s.id));
-// Posts of the architecture series name the series and their place in it.
-const seriesPosition = protocolSeries.parts.findIndex((part) => part.id === post.id);
+// Posts of a series name the series and their place in it.
+const series = seriesOf(post.id);
+const seriesPosition = series ? series.parts.findIndex((part) => part.id === post.id) : -1;
 const schema = [
 	breadcrumbs([
 		{ name: 'Blog', path: '/blog/' },
@@ -54,9 +55,9 @@ const schema = [
 		...(standards.length && {
 			about: standards.map((s) => ({ '@type': 'Thing', name: s.data.name, url: absolute(standardPath(s)) })),
 		}),
-		...(seriesPosition >= 0 && {
+		...(series && {
 			position: seriesPosition + 1,
-			isPartOf: { '@type': 'CreativeWorkSeries', name: protocolSeries.title, url: absolute(`/blog/${protocolSeries.hub}/`) },
+			isPartOf: { '@type': 'CreativeWorkSeries', name: series.title, url: absolute(`/blog/${series.hub}/`) },
 		}),
 		wordCount: (post.body ?? '').split(/\s+/).length,
 		inLanguage: 'en',
@@ -98,7 +99,7 @@ const schema = [
 			)}
 		</div>
 
-		{protocolSeries.parts.some((p) => p.id === post.id) && <SeriesPager current={post.id} />}
+		{series && <SeriesPager current={post.id} />}
 
 		<nav class="pager" aria-label="More posts">
 			{older ? <a href={`/blog/${older.id}/`}><span class="ot-label">Older</span>{older.data.title}</a> : <span />}

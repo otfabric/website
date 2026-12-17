@@ -1,0 +1,122 @@
+---
+title: 'Legacy and real time: S7comm, PROFINET and CAN'
+description: Some widely used industrial protocols carry no cryptographic protection in their classic forms, for reasons of age, timing and frame size. Classic S7comm, PROFINET and CAN with CANopen rely on trust boundaries instead. How those boundaries work, what is changing with PROFINET V2.5 security and CANsec for CAN XL, and how software should treat a protocol that cannot tell its participants apart.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, automation, real-time]
+cover:
+  alt: A machine cell with a PLC, a drive and remote I/O on PROFINET, and three CAN nodes on a CAN bus, inside a dashed boundary. A single conduit on the left is the only way in.
+  image: ../../assets/blog/security-series/cover-legacy.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+Not every protocol in this series has a security profile you can switch on in the equipment already installed. Classic Siemens S7comm, classic PROFINET real-time communication, and CAN with CANopen carry no cryptographic protection in typical installed systems. That is not negligence. S7comm comes from a generation of controllers designed before plant networks were connected to anything. PROFINET exchanges I/O cyclically, every few milliseconds and, at the fast end, one millisecond or less, with hardware-assisted timing that leaves little room for cryptography. A classic CAN frame carries eight bytes of data, and a useful authentication code would take a large share of them.
+
+For these protocols the security architecture is the fourth design pattern of the series: constrained trust. The protocol cannot tell participants apart cryptographically, so the boundary around the protocol decides who can participate. This post asks: **how do legacy, real-time and constrained systems accommodate security?** And what is changing now that security for PROFINET is specified and for CAN is being specified?
+
+<SeriesNav current="industrial-security-legacy-real-time" />
+
+## The architecture of constrained trust
+
+Constrained trust is not "no security". It is security moved from the protocol to the structure around it. The idea is formalised in IEC 62443 as zones and conduits: group assets with common security requirements into a zone, and allow communication between zones only through defined conduits, where it can be controlled. A zone is a defensive structure, not a licence for unrestricted trust inside it.
+
+![Constrained trust. A machine cell contains a PLC that speaks S7comm, PROFINET devices and a CANopen bus, without cryptographic protection in this example. Inside the cell, the protocols cannot tell participants apart, so device restrictions and monitoring matter. A single conduit connects the cell to the plant network: an enforcement point that terminates protected protocols on the outside, allows only the listed operations inward, and logs them. Engineering access is a separate, controlled path.](../../assets/blog/security-series/legacy-zone.svg)
+
+Inside the zone, the protocol works as designed, with its timing and its simplicity. At the conduit, a gateway, firewall or controller decides what crosses. The conduit is where some of the other layers can be rebuilt: a protected channel on the outside (L2), an identity and an authorization decision (L4), a log, and the lifecycle of the conduit itself (L5). Message security (L3) is not restored: inside the cell, messages still carry no proof of their own.
+
+The weakness of the pattern is equally clear. Anything inside the zone, including a compromised engineering laptop plugged into a switch port, a maintenance modem or an infected device, can send the same messages as legitimate equipment, and the protocol cannot tell the difference. The zone is a first estimate of the blast radius: device restrictions and internal segmentation can make it smaller, and dependencies and privileged gateways can make it larger.
+
+## Siemens S7comm: access by reachability
+
+**Original trust model.** S7comm is the proprietary protocol that Siemens S7-300 and S7-400 controllers use for engineering, HMI and data access, carried over ISO-on-TCP on port 102. It was designed for engineering stations, panels and other controllers on the same plant network, and it carries no cryptographically authenticated user. Third-party software, from SCADA drivers to data collectors, uses it to read and write data blocks, inputs, outputs and markers.
+
+**Security evolution.** Security evolved around S7comm rather than inside it. Controllers offer password-protected protection or access levels that restrict controller functions and, depending on the generation and configuration, which areas are accessible. Newer controller generations, the S7-1200 and S7-1500, use a different, newer protocol for engineering and HMI communication with integrity protection; separately, recent firmware and engineering tools add TLS-based secure PG/HMI communication. On those controllers, access for classic S7comm clients through PUT/GET has to be explicitly permitted in the configuration.
+
+**Security mechanisms.** For classic S7comm itself: no cryptographic protection on the wire. The controls are the controller's protection or access level and its password, the decision to permit or forbid PUT/GET access on newer controllers, and the network boundary.
+
+**Limitations and trade-offs.**
+
+- **No cryptographic authentication, integrity or confidentiality** in classic S7comm. A client that reaches port 102 and is permitted by the controller's configuration can read and write the data it addresses.
+- **Protection levels vary.** What a protection or access level restricts, and whether it covers process data as well as the program, depends on the controller generation and configuration. Check it per controller rather than assume either way.
+- **Compatibility pulls in one direction.** Enabling PUT/GET to support a third-party client opens that path, within what the controller exposes through it, for every client that can reach the controller.
+- **The secure path is vendor-specific.** The newer protected communication is a vendor mechanism, not an open protocol defined for every client.
+
+**Practical implications.** Treat S7comm reachability as potentially powerful read and write access to the controller's data, even though not every write will succeed. Enable PUT/GET only where a client needs it, restrict which data the program exposes to it, and allow port 102 only from the hosts that need it. Where data has to leave the cell, prefer a gateway that reads S7comm inside the zone and offers a protected protocol, such as OPC UA with security, outside it.
+
+## PROFINET: real time first, security in the cell
+
+**Original trust model.** PROFINET carries cyclic I/O between IO-controllers and IO-devices as Ethernet frames, without IP, with cycle times down to fractions of a millisecond for isochronous traffic. It uses DCP, the Discovery and Configuration Protocol, to find devices and to assign their names and IP addresses, and RPC over UDP to set up connections and read and write records. In classic PROFINET, DCP requests to rename or readdress a device carry no authentication, so anything on the same Ethernet segment can send them, limited only by what the device allows while it is in operation. The design assumes that the automation network is a closed, engineered system.
+
+**Security evolution.** PROFIBUS and PROFINET International (PI) has long published security guidance based on segmentation, zones and conduits. It then defined three security classes: class 1 hardened existing mechanisms, such as read-only DCP and signed device description (GSD) files; classes 2 and 3 added cryptographic protection of communication, with certificate handling and, in class 3, optional confidentiality for cyclic data. Class 1 devices are already in use, and PI reported testing of class 2 and 3 functionality in late 2025, and has started to add security tests to certification. PROFINET V2.5 recasts this as an architecture in three parts, with the former class 1 integrated into the specification:
+
+![The PROFINET security architecture in V2.5, as described by PROFIBUS and PROFINET International. Secure Cell is the baseline: segmentation, controlled access and hardening such as signed device descriptions, which takes in the former security class 1. Secure Access protects data entering and leaving the cell cryptographically. Secure Realtime protects cyclic real-time data inside the cell, with integrity and authenticity and optional confidentiality. A conceptual summary, not a normative mapping of every security profile.](../../assets/blog/security-series/profinet-classes.svg)
+
+**Security mechanisms.**
+
+- **Secure Cell.** The baseline for every cell: segmentation, controlled access to the cell, and hardening of existing mechanisms. DCP can be restricted so that names and addresses cannot be changed over the network during operation, and GSD files are signed, so an engineering tool can detect a tampered description.
+- **Secure Access.** Cryptographic protection of communication into and out of the cell, such as engineering and supervisory access, with device certificates.
+- **Secure Realtime.** Cryptographic protection of cyclic real-time data inside the cell, with integrity and authenticity, and confidentiality as an option.
+
+**Limitations and trade-offs.**
+
+- **Four different questions.** Whether a mechanism is specified, whether a stack implements it, whether a product is certified for it, and whether a plant has deployed it are separate questions with separate answers. The specification now answers the first; the others vary per device and per site.
+- **Timing is the constraint.** Authenticating every cyclic frame at sub-millisecond cycles needs cryptography designed into the device, often in hardware. That is why protection of cyclic data arrives later in products than hardening does.
+- **The installed base is large and long-lived.** Devices installed without the newer security will run for decades alongside devices that have it.
+- **DCP is the soft spot in classic devices.** An unauthenticated protocol that can rename devices affects availability as much as security: a renamed device can drop out of its application relationship.
+
+**Practical implications.** Keep PROFINET cells small and isolated, with no direct path from the plant network to the real-time segment. Where devices support it, restrict DCP in operation and verify signed device descriptions in engineering. When planning new equipment, ask suppliers which parts of the V2.5 security architecture their devices implement, and which are certified.
+
+## CAN and CANopen: eight bytes and a shared wire
+
+**Original trust model.** CAN was developed in the 1980s for vehicles and spread into machines, medical devices, lifts and many embedded systems. Every node sees every frame. Frames have an identifier that takes part in arbitration and that higher-layer protocols interpret, but it is not an authenticated source address. A classic CAN frame carries at most eight bytes of data. CANopen, defined by CAN in Automation (CiA), builds on CAN with network management (NMT), service data objects (SDO) for configuration, process data objects (PDO) for real-time data, emergency messages and heartbeats.
+
+**Security evolution.** CAN CC (classic), CAN FD and CAN XL have no built-in security. The CRC in every frame detects transmission errors; it is not an authentication code, because anyone can compute it. CANopen Safety adds mechanisms for functional safety, which protect against faults, not attackers. Security work is under way at two levels. CANsec, a data link layer security add-on for CAN XL, is specified in CiA 613-2, whose data plane specification version 1.0.0 was released as a draft specification proposal in May 2026; it is separate from the base CAN XL specification. For CANopen on classic CAN and CAN FD, CiA has announced security functions, including an authentication signature option, to be integrated into the CANopen specifications; they are not yet published. Some specialised CiA specifications, such as those for bootloaders and lifts, already include security-related measures. In vehicles, message authentication above CAN has been deployed for years through automotive software standards, which shows that authenticated CAN communication is possible where devices, keys and timing are designed for it from the start.
+
+**Security mechanisms.** In typical deployed CANopen systems: physical access to the bus, gateways that separate the bus from other networks, and careful configuration. General CANopen process communication has no cryptographic authentication.
+
+**Limitations and trade-offs.**
+
+- **No authenticated source.** A node can send a frame with any identifier, including an NMT command addressed to every node, or an SDO request to another node. Receivers act on what they are configured to accept, but none can verify who sent it.
+- **Frame size constrains classic CAN.** Eight bytes leave little room for an authentication code alongside useful data. It is not impossible: higher-layer protection and multi-frame designs exist. CAN FD (64 bytes) and CAN XL (up to 2048 bytes) ease the constraint, which is why CANsec targets CAN XL.
+- **Arbitration is a weakness.** A node that keeps sending high-priority frames can block lower-priority traffic, and no cryptography prevents that.
+- **Physical access is common.** Machines are opened for service, and diagnostic connectors put the bus within reach.
+
+**Practical implications.** Treat the bus as one trust zone and the gateway to it as its only conduit. Gateways should forward only the identifiers and SDO accesses that are needed, and forward NMT commands from outside only where an engineering need is defined and narrowly authorized. Use device-side restrictions, gateway filtering and hardware measures where they exist, and monitor the bus for unexpected identifiers, NMT commands and error frames.
+
+## Comparison
+
+The three families are in different places on the same path.
+
+- **Why the classic forms have no cryptographic protection.** S7comm: age, and a vendor that moved security into newer, proprietary protocols. PROFINET: timing, and an installed base built on engineered, closed networks. CAN: frame size, timing and cost.
+- **What protects them in practice.** All three rely on the zone boundary. S7 controllers add access levels and configuration; PROFINET adds Secure Cell hardening; CAN relies on the bus's physical reach, gateways and device configuration.
+- **What is changing.** For S7, protected communication exists on newer controllers. For PROFINET, Secure Access and Secure Realtime are specified in V2.5 and reaching products. For CAN, CANsec for CAN XL is a draft specification proposal, and security functions for CANopen are announced but not yet published.
+- **What will remain.** In all three, devices without the new mechanisms will be in service for decades.
+
+<Callout title="The shared insight">
+For legacy and real-time protocols in the installed base, the protocol is not where security can live, so the architecture has to provide it. A constrained-trust design is only as strong as its smallest boundary and its most permissive conduit. Making zones smaller and conduits stricter is the most effective security work available for these protocols, and it will remain necessary long after their security extensions arrive.
+</Callout>
+
+## What this means for software architecture
+
+**Design for the zone, not the device.** Software that talks to these protocols should run inside the zone, as close to the devices as the architecture allows, and expose a protected interface outward. A data collector on the plant network that reaches into every cell over S7comm or Modbus makes every cell's boundary irrelevant.
+
+**Make conduits explicit and narrow.** A gateway between a cell and the outside world should know exactly which devices, which data and which operations it may forward, and refuse the rest. That allowlist is the authorization model the protocol does not have.
+
+**Watch the inside.** Without authentication, device-side restrictions, internal filtering and detection are the defences within a zone. Unexpected clients, renamed devices, NMT commands and configuration writes are signals worth collecting.
+
+**Plan for mixed generations.** As PROFINET security, CANsec or new controller generations arrive, they will coexist with the old ones. Systems should be able to tell which connections are protected and which are not, and treat them differently.
+
+That completes the four spotlights. The <SeriesLink to="industrial-security-beyond-the-specification">final post</SeriesLink> turns from what protocols specify to what no specification can guarantee: how the software that implements them is built and tested.
+
+*When the protocol trusts everyone, the boundary decides who everyone is.*
+
+## References
+
+- IEC 62443-3-2 (security risk assessment, zones and conduits) and IEC 62443-3-3 (system security requirements), in the [IEC webstore](https://webstore.iec.ch/).
+- NIST [SP 800-82 Rev. 3, Guide to Operational Technology Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final), on segmentation, access control and reliability and safety requirements.
+- PROFIBUS and PROFINET International, [PROFINET security](https://www.profinet.com/profinet-explained/security) and the [PROFINET specification](https://www.profibus.com/profinet-specification) (V2.5) with its security profiles.
+- Siemens, S7-1200 and S7-1500 system manuals: access levels, protection and secure PG/HMI communication.
+- CAN in Automation, CiA 613-2 (CANsec data plane, version 1.0.0 draft specification proposal), via the [CiA 613 series page](https://www.can-cia.org/can-knowledge/cia-613-series-can-xl-add-on-services); CiA's [EU Cyber Resilience Act page](https://www.can-cia.org/about-us/eu-cyber-resilience-act) on planned CANopen security functions.

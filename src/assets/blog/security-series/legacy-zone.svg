@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 360" width="1000" height="360" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Constrained trust. A machine cell contains a PLC that speaks S7comm, PROFINET devices and a CANopen bus, without cryptographic protection in this example. Inside the cell, the protocols cannot tell participants apart, so device restrictions and monitoring matter. A single conduit connects the cell to the plant network: an enforcement point that terminates protected protocols on the outside, allows only the listed operations inward, and logs them. Engineering access is a separate, controlled path."><rect width="1000" height="360" fill="#F4F6F8"/><rect x="330" y="20" width="650" height="290" rx="12" fill="none" stroke="#5A6875" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="350" y="44" font-size="11.5" font-weight="600" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Cell: no cryptographic protection in this example</text>
+<rect x="340" y="74" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="420" y="95" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">PLC (S7comm)</text>
+<rect x="540" y="74" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="620" y="95" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">IO-device</text>
+<rect x="740" y="74" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="820" y="95" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Drive</text>
+<rect x="400" y="224" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="480" y="245" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">CANopen node</text>
+<rect x="600" y="224" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="680" y="245" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">CANopen node</text>
+<rect x="800" y="224" width="160" height="32" rx="4" fill="#17212B"/>
+<text x="880" y="245" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">CANopen node</text>
+<line x1="360" y1="140" x2="940" y2="140" stroke="#2F5D9E" stroke-width="2" stroke-linecap="butt"/>
+<text x="940" y="158" font-size="10" font-weight="400" fill="#2F5D9E" text-anchor="end" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">PROFINET RT, DCP</text>
+<line x1="420" y1="106" x2="420" y2="140" stroke="#2F5D9E" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="620" y1="106" x2="620" y2="140" stroke="#2F5D9E" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="820" y1="106" x2="820" y2="140" stroke="#2F5D9E" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="400" y1="200" x2="960" y2="200" stroke="#B35A1F" stroke-width="2" stroke-linecap="butt"/>
+<text x="960" y="192" font-size="10" font-weight="400" fill="#B35A1F" text-anchor="end" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">CAN bus</text>
+<line x1="480" y1="200" x2="480" y2="224" stroke="#B35A1F" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="680" y1="200" x2="680" y2="224" stroke="#B35A1F" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="880" y1="200" x2="880" y2="224" stroke="#B35A1F" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="420" y1="106" x2="420" y2="120" stroke="#2F5D9E" stroke-width="1.4" stroke-linecap="butt"/>
+<path d="M 420 140 L 420 200" fill="none" stroke="#B35A1F" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 3"/>
+<text x="426" y="176" font-size="9.5" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">PLC is also CANopen master</text>
+<rect x="20" y="60" width="140" height="36" rx="5" fill="#17212B"/>
+<text x="90" y="83" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">SCADA / MES</text>
+<rect x="20" y="220" width="140" height="36" rx="5" fill="#17212B"/>
+<text x="90" y="243" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Engineering</text>
+<rect x="190" y="120" width="120" height="60" rx="6" fill="#B35A1F"/>
+<text x="250" y="146" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Conduit</text>
+<text x="250" y="164" font-size="10" font-weight="400" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">enforcement</text>
+<line x1="160" y1="80" x2="195.3" y2="118.8" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="200,124 192.6,121.2 198.0,116.4" fill="#17212B"/>
+<text x="20" y="114" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">e.g. OPC UA over TLS</text>
+<line x1="310" y1="150" x2="329.0" y2="150.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="336,150 329.0,153.6 329.0,146.4" fill="#17212B"/>
+<line x1="160" y1="236" x2="329.1" y2="261.0" stroke="#17212B" stroke-width="1.6"/>
+<polygon points="336,262 328.5,264.5 329.6,257.4" fill="#17212B"/>
+<text x="239.2" y="261.7" font-size="9.5" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">controlled path</text>
+<text x="20" y="316" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">· allowlist of devices, operations, ranges</text>
+<text x="20" y="331" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">· rate limits and plausibility</text>
+<text x="20" y="346" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">· log who asked, through the conduit</text>
+<text x="660" y="340" font-size="11.5" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">The boundary limits who can reach the cell; it does not make what is inside trustworthy.</text></svg>

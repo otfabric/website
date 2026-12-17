@@ -1,19 +1,20 @@
 ---
-// The table of contents of the "Software architecture for OT" series. Published parts are links;
+// The table of contents of the series a post belongs to. Published parts are links;
 // parts that are still drafts are listed as coming next.
-import { protocolSeries, publishedSeriesIds } from '../../data/series';
+import { publishedSeriesIds, seriesOf } from '../../data/series';
 
 interface Props {
 	current: string;
 }
 const { current } = Astro.props;
 const live = await publishedSeriesIds();
+const series = seriesOf(current);
 ---
 
-<nav class="ot-series" aria-label="Series: software architecture for OT">
-	<p class="ot-label">Series · Software architecture for OT</p>
+{series && <nav class="ot-series" aria-label={`Series: ${series.label}`}>
+	<p class="ot-label">Series · {series.label}</p>
 	<ol>
-		{protocolSeries.parts.map((part, i) => (
+		{series.parts.map((part, i) => (
 			<li aria-current={part.id === current ? 'page' : undefined} class:list={{ soon: !live.has(part.id) }}>
 				<span class="n">{i === 0 ? 'Guide' : i}</span>
 				{part.id === current ? (
@@ -26,7 +27,7 @@ const live = await publishedSeriesIds();
 			</li>
 		))}
 	</ol>
-</nav>
+</nav>}
 
 <style>
 	.ot-series {

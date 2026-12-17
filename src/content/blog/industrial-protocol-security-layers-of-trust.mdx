@@ -1,0 +1,212 @@
+---
+title: 'Securing industrial communication: five layers of trust'
+description: Security is not a property of a protocol name. It belongs to a specific profile, implementation, configuration and deployment. This guide follows fifteen industrial protocol families and profiles, from Modbus and DNP3 to OPC UA, OCPP and CAN, through five layers of trust and four security design patterns, and shows what each one does and does not protect.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, software-architecture, engineering]
+cover:
+  alt: Fifteen industrial protocol families and profiles in four security design patterns. Integrated security for OPC UA, OCPP, OpenADR and IEEE 2030.5; protected transport for Modbus, BACnet, EtherNet/IP and Sparkplug B; protected messages for DNP3, IEC 60870-5, IEC 61850 and KNX; constrained trust for S7comm, PROFINET and CAN. Below them, the five layers of trust, from network and trust boundaries to lifecycle and resilience.
+  image: ../../assets/blog/security-series/cover-hub.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+"Is this protocol secure?" is one of the most common questions about industrial communication, and one of the least useful.
+
+Modbus has no security at all, and it also has a TLS profile with certificates and roles. DNP3 can authenticate its control commands, and a DNP3 link without Secure Authentication has no application-layer authentication at all, although TLS underneath may still authenticate the peers. OPC UA has security built into its design, and it also has a security mode called None. KNX can encrypt every telegram on a twisted-pair bus, and a KNX installation commissioned without its secure keys behaves exactly as it did twenty years ago.
+
+The protocol name does not answer the question. What answers it is a chain of choices:
+
+<Callout title="The principle of this series">
+Security is not a property of a protocol name. It is a property of a specific protocol profile, implementation, configuration and deployment.
+</Callout>
+
+Our <a href="/blog/industrial-protocols-software-architecture/">first series</a> was about communication contracts: who speaks, when data moves, what an acknowledgement means and what survives a failure. This series is about trust contracts: who may speak, what a message can prove, where that proof ends, and what still holds when something goes wrong.
+
+It is written for software engineers and architects who build software that talks to industrial equipment. It is not a compliance checklist, a penetration-testing guide or a product comparison. It explains how fifteen industrial protocol families and profiles approach security, why they made different choices, and what those choices mean for the software around them.
+
+<SeriesNav current="industrial-protocol-security-layers-of-trust" />
+
+## How industrial protocols learned about security
+
+Most industrial protocols were designed for a world in which the network itself was treated as the trust boundary. A Modbus serial line from 1979 connected a controller to the devices on the same wire. A PROFIBUS segment, a CAN bus in a machine or a KNX line in a building were treated the same way: if you could send a frame, you were assumed to be part of the installation.
+
+That was an assumed boundary, not a guarantee. Serial buses could have several participants, maintenance equipment was plugged in, and physical access was rarely as controlled as the design assumed. But the assumption shaped the protocols. A Modbus request carries a function code, an address and a value. There is no field that authenticates who sent it, because the design expected only the controller at the other end of the cable to send one.
+
+Three things changed the picture:
+
+- **Ethernet and TCP/IP** moved the same application protocols onto networks that could be bridged, routed and eventually connected to everything else. Modbus/TCP, IEC 60870-5-104, BACnet/IP and EtherNet/IP kept the semantics of their serial or fieldbus ancestors and gained reachability they were never designed for.
+- **Remote operation** became normal. Utilities operate substations from control centres, building operators manage sites from a cloud service, and charging operators reach chargers behind customer routers and mobile networks.
+- **Equipment lifetimes did not change.** A relay, a PLC or an inverter installed today may still be in service in 2050. Security had to be added to a field that could not be replaced at once.
+
+The responses fall into a few recognisable waves. OPC UA (first released in 2008) and IEEE 2030.5 included security in their architecture from their first editions. OpenADR used certificates from its 2.0 profiles onwards. OCPP started without a security specification and gained an integrated security architecture with OCPP 2.0, later brought to OCPP 1.6 through a security whitepaper. The utility world added security around and inside its existing protocols through the IEC 62351 series, published from the mid-2000s onwards, and through DNP3 Secure Authentication, which entered IEEE 1815. Building and industrial protocols added secure profiles later: Modbus/TCP Security in 2018, BACnet Secure Connect in an addendum published in November 2019, CIP Security for EtherNet/IP, and KNX Secure. Some families are in the middle of that process: PROFINET has integrated security into its V2.5 specification, and CANsec for CAN XL has been released as a draft specification proposal. For both, specification, implementation, certification and field deployment are separate milestones, and the last ones are only starting.
+
+The pattern matters more than the dates. In almost every case, security was added as an option, alongside the original protocol, because the installed base had to keep working. That is why "Modbus" or "DNP3" can mean two very different things from a security point of view, and why this series always asks which profile is in use.
+
+## Five layers of trust
+
+Asking whether a protocol is secure merges at least five questions into one. This series separates them.
+
+![The five layers of trust. L1 network and trust boundaries: who can reach the equipment, and what does the protocol assume? L2 channel security: who am I talking to, and is the channel protected? L3 message security: is this message authentic, intact, fresh and, where required, confidential? L4 identity and authorization: who is acting, and what may they do? L5 lifecycle and resilience: do the guarantees hold for the equipment’s lifetime? They are complementary dimensions, not a stack.](../../assets/blog/security-series/layers.svg)
+
+**L1. Network and trust boundaries.** Who can reach the equipment, and what does the protocol assume about whoever can? A protocol without authentication assumes that everyone who can reach it is trusted. Segmentation, firewalls, VPNs and physical access control are not part of the protocol, but they decide whether that assumption still holds.
+
+**L2. Channel security.** Who am I talking to, and is the connection between us protected? TLS, DTLS and protocol-specific secure channels protect everything that travels between two cryptographic endpoints. Depending on the configuration they authenticate the server only, both peers, or leave client authentication to the application layer, and some industrial profiles allow integrity without encryption. A channel ends at the component that terminates it: a gateway, a broker or a proxy, but not a router that only forwards packets.
+
+**L3. Message security.** Is this particular message authentic, unmodified, not a replay, and confidential where confidentiality is required? An authentication code or a signature, covering a counter or a challenge, travels with the message itself. That is what makes it possible to protect multicast traffic, serial links and messages forwarded unchanged by intermediaries. A gateway that terminates the protocol and creates a new message ends the original protection, just as it ends a channel.
+
+**L4. Identity and authorization.** Who is acting, and what may they do? An authenticated device is not the same as an authorized operator, and authorization is not the same as a command that was carried out safely. Certificates, user tokens, roles and permission checks live here, and so does the question of whether a protocol can say who asked at all.
+
+**L5. Lifecycle and resilience.** Do the guarantees hold over the lifetime of the equipment? Certificates expire, keys must be rotated, algorithms age, firmware must be updated, devices are replaced and decommissioned, and the system has to keep running while all of that happens.
+
+The five layers are complementary dimensions, not a protocol stack. One mechanism can serve several of them: a TLS client certificate is channel security (L2) and an identity (L4), and its expiry date is a lifecycle problem (L5). The point of separating them is to notice when one layer is assumed to do another's job. A TLS channel to a gateway does not authenticate the operator who asked the gateway to act; an authenticated device does not prove that the command it sent was a sensible one.
+
+### What every layer has to survive
+
+Six concerns cut across all five layers. They are not a sixth layer, but every mechanism in this series is judged against them:
+
+- **Availability**: an expired certificate or a mismatched key can block new connections or reject commands; the system must never accept what fails verification, so these failures have to be prevented and recoverable.
+- **Determinism**: protection must fit into the timing budget of the traffic it protects, which can be a few milliseconds for a GOOSE trip or a millisecond for a PROFINET cycle.
+- **Downgrade resistance**: a secure profile that silently falls back to the insecure one protects nothing against an attacker who can force the fallback.
+- **Safety**: functional safety and security protect against different things, and a CRC or a safety protocol is not an authentication mechanism.
+- **Recovery**: after a restart, a lost connection or a compromised key, the system must return to a known-good state, including its security state.
+- **Observability**: failed authentications, rejected commands and certificate problems have to be visible to someone, or nobody will know they happened.
+
+## A threat model for industrial communication
+
+Security mechanisms are only meaningful against a threat. This series uses eight, phrased as what can go wrong rather than as attacker profiles:
+
+1. **An unauthenticated participant** reaches the network and sends traffic.
+2. **A compromised authenticated participant**: a legitimate device, gateway or engineering workstation that is now under someone else's control.
+3. **Malformed input**: a message that is syntactically valid enough to be parsed and wrong enough to break the parser.
+4. **Replayed or delayed messages**: a valid message sent again, or held back and released later.
+5. **A compromised intermediary**: a gateway, broker, proxy or protocol converter that terminates protection and can read or change what passes through.
+6. **Credential compromise**: a stolen key, certificate, password or token.
+7. **Operational failure**: an expired certificate, a misconfigured key, a clock that drifted, a device that was replaced with the wrong configuration.
+8. **Unsafe or unintended physical effects**: a command that is authentic and authorized and still operates the wrong breaker, at the wrong time, with the wrong value.
+
+One observation runs through all the posts. Many cryptographic mechanisms address unauthenticated actors but provide limited protection against compromised authenticated peers. A perfect TLS implementation will faithfully deliver a malicious write from a compromised engineering workstation, because the workstation holds a valid certificate. Threats two, five and eight are not solved by better cryptography. They are addressed by authorization, by the position of enforcement points, and by the software and the process around the protocol.
+
+## Four security design patterns
+
+Fifteen protocol families and profiles look less overwhelming once you notice that they apply protection in one of four places. Like the communication patterns of the first series, these are explanatory lenses, not rankings. A protected-transport protocol is not worse than an integrated one; it solved a different problem under different constraints.
+
+![Where each approach puts the protection between two endpoints. A, integrated: security is defined in the protocol itself, and what it covers depends on the mode and profile in use. B, protected transport: existing application messages travel through a protected channel that ends where it is terminated. C, protected messages: each message or critical exchange carries its own authentication, so it can cross serial links, multicast and intermediaries. D, constrained trust: the protocol carries no protection and the network boundary around it restricts who can reach it.](../../assets/blog/security-series/approaches.svg)
+
+**A. Integrated security.** Security is part of the application architecture: the protocol defines its own identities, its own secure channel or its own use of TLS, and its own authorization model. [OPC UA](/protocols/opc-ua/), [OCPP](/protocols/ocpp/), [OpenADR](/protocols/openadr/) and [IEEE 2030.5](/protocols/ieee-2030-5/) were designed when connecting to untrusted networks was already the expected case. Integrated does not mean enabled: each of them also allows configurations with reduced protection, such as OCPP security profile 1 or an OpenADR VTN that does not authenticate clients, and OPC UA's mode None has no channel protection at all. The question for these protocols is not whether security exists, but which of its modes and profiles are switched on.
+
+**B. Protected transport.** The application messages stay largely as they were, and a TLS or DTLS channel is placed around them; in BACnet/SC the datalink and its addressing change too. [Modbus](/protocols/modbus/) (and SunSpec, which runs on top of it), [BACnet](/protocols/bacnet/) with BACnet Secure Connect, [EtherNet/IP](/protocols/ethernet-ip/) with CIP Security, and [Sparkplug B](/profiles/sparkplugb/) over MQTT with TLS follow this pattern. It preserves decades of device semantics and tooling, and it inherits the strengths and limits of the channel: protection ends where the channel is terminated.
+
+**C. Protected messages.** Each message, or each critical exchange, carries its own authentication: an authentication code, a key identifier and a counter or challenge that protects against replay. [DNP3](/protocols/dnp3/) Secure Authentication, [IEC 60870-5](/protocols/iec-104/) with IEC 62351-5, [IEC 61850](/protocols/iec-61850/) GOOSE and Sampled Values with IEC 62351-6, and [KNX](/protocols/knx/) Data Secure work this way. The pattern exists because some traffic does not fit a channel well: serial links, multicast, messages forwarded through intermediaries, and traffic with tight timing budgets.
+
+**D. Constrained trust.** The protocol carries no cryptographic protection in common deployments, so the boundary around it does the work: segmentation, controlled access, and protection at the edges where the protocol meets anything else. Classic [Siemens S7comm](/protocols/s7/), [PROFINET](/protocols/profinet/) and [CAN bus](/protocols/can-bus/) with [CANopen](/protocols/canopen/) belong here today. Security for PROFINET and for CAN XL has recently been specified, and this pattern describes how most installed systems run today, not a permanent judgement.
+
+Real protocols combine patterns. DNP3 can use TLS on its TCP connection and Secure Authentication inside it. IEC 61850 secures MMS with TLS and application-layer security, and GOOSE with message authentication. OPC UA protects its client/server channel and has a separate, group-keyed security model for PubSub. The patterns describe where the main protection sits, not the only one.
+
+## The fifteen families at a glance
+
+The table compares the communication security mechanisms of each family, that is layers L2 to L4. It does not cover network boundaries or lifecycle. The message column (L3) means protection the message carries itself, independently of the channel; where a family relies only on its channel, the cell says so. The four categories are descriptive labels for this series, not classifications from the standards:
+
+- **Native**: part of the protocol's own design. Native does not mean enabled: OPC UA's security mode None is native too.
+- **Profile**: defined by the standard or its organisation as an optional security profile or extension. It has to be selected, supported by both sides and configured.
+- **Inherited**: provided by the layer underneath, such as TLS for an HTTPS or MQTT protocol, so it reaches as far as that layer does.
+- **External**: not provided by the protocol's communication. Network boundaries, gateways, device access controls and operational controls have to compensate.
+
+| Protocol family | Channel (L2) | Message (L3) | Identity and authorization (L4) |
+|---|---|---|---|
+| OPC UA | Native: SecureChannel with Sign or SignAndEncrypt; TLS in WebSocket and HTTPS mappings; mode None exists | Native, configurable: PubSub security modes with group keys from a Security Key Service; client/server messages rely on the SecureChannel | Native: application certificates, user identity tokens, role permissions per node |
+| OCPP 2.0.1, 2.1 (1.6 with the security whitepaper) | Profile: TLS in security profiles 2 and 3; profile 1 has none | Signed firmware, signed meter values; OCPP 2.1 optional signed messages (JSON Web Signature) | Native: station password (profiles 1, 2) or client certificate (profile 3); ID tokens for drivers |
+| OpenADR 3 | Native: HTTPS with a server certificate | Optional signatures on webhook payloads; REST messages rely on TLS | Native in authenticated deployments: OAuth 2.0 client credentials; non-authenticating VTNs exist |
+| IEEE 2030.5 (2018, 2023) | Native: mutual TLS with device certificates; a mandatory cipher suite (2018) | None beyond TLS | Native: certificate-derived device identifiers (2018 manufacturing PKI) and server-side registration and access decisions |
+| Modbus, SunSpec | Profile: Modbus/TCP Security, mutual TLS on port 802; integrity-only suites allowed | None | Profile: role in the client certificate; role-to-rights rules defined by the vendor |
+| BACnet | Profile: BACnet/SC, TLS 1.3 to a hub or directly between nodes | None beyond the secure datalink | Profile: node certificates; service and object access decided by the device |
+| EtherNet/IP | Profile: CIP Security, TLS for explicit messages, DTLS for class 0 and 1 I/O | None beyond the channel: the Confidentiality Profile protects the TLS and DTLS channels, with encryption optional | Profile: certificates or pre-shared keys; CIP User Authentication with roles; resource-constrained profile |
+| Sparkplug B | Inherited: MQTT over TLS, configured in the broker (non-normative guidance) | None | Inherited from MQTT: client credentials and broker topic access lists |
+| DNP3 | Profile: TLS (IEC 62351-3) | Profile: Secure Authentication v5 on critical functions; DNP3 Security Layer (newer) on all protected messages, with encryption | Profile: users and update keys (SAv5); new authorization management in development |
+| IEC 60870-5 | Profile: TLS for 104 (IEC 62351-3) | Profile: IEC 62351-5:2023 with IEC TS 60870-5-7:2025 for 101 and 104 | Profile: role-based access (IEC 62351-8) |
+| IEC 61850 | Profile: TLS for MMS (IEC 62351-3) | Profile: application-layer security for MMS (IEC 62351-4); MAC on GOOSE and Sampled Values (IEC 62351-6) | Profile: role-based access (IEC 62351-8) |
+| KNX | Profile: KNX IP Secure, sessions for tunnelling, shared backbone key for routing | Profile: KNX Data Secure, on any medium, end to end through transparent routers | Profile: keys commissioned per device and group address |
+| Siemens S7comm | None in classic S7comm | None | External to the protocol: controller access levels and passwords, varying by CPU generation |
+| PROFINET | Profile: V2.5 security (secure cell, secure access, secure real-time); products starting | Profile: integrity, authentication and optional confidentiality for real-time data in the higher security classes | Profile: certificate-based authentication; DCP restrictions and signed GSD files at the base level |
+| CAN, CANopen | None in base CAN | CANsec for CAN XL (CiA 613-2, draft specification proposal); for CANopen, security functions announced but not yet published | None in base CANopen; some CiA profiles add security-related measures |
+
+Read the table with four cautions. First, a "Profile" or "Native" cell says the option exists, not that your devices implement it, or that it is switched on. Second, the cells summarise current published specifications; older versions of several protocols have different, sometimes deprecated, mechanisms. Third, a published specification is not the same as available, certified or deployed products. Fourth, the table says nothing about how well any of this is implemented. The spotlight posts cover versions, profiles and trade-offs in detail.
+
+## Four running examples
+
+Each post returns to the same four situations, so that the mechanisms stay attached to something concrete.
+
+**Reading an inverter.** A monitoring service reads SunSpec models from an inverter over Modbus/TCP. The read changes nothing, so it is tempting to call it harmless. But the monitoring data may drive a control loop elsewhere, a forged reading can be as dangerous as a forged write, and on many inverters the same unauthenticated port that serves the read also accepts a power limit, unless the device restricts writes.
+
+**Operating a breaker.** A control centre opens a breaker in a substation, over DNP3 or IEC 60870-5-104 to the station, and over IEC 61850 inside it. This is the textbook case for message security: the command must be authentic, fresh, and accepted only from someone allowed to operate that breaker, and the trip signal inside the station must arrive within milliseconds whether or not it is protected.
+
+**Managing an EV charger.** A charging management system talks to chargers over OCPP, across customer routers and mobile networks. Here the challenge is not a missing mechanism, since OCPP has security profiles, but a fleet: thousands of devices, certificates that must be installed and renewed, firmware that must be signed and verified, and security events that must reach someone who reads them.
+
+**An AI agent through an MCP server and a gateway.** An AI agent is asked to lower an inverter's power limit. It calls a tool on an MCP server, which calls a gateway, which writes a Modbus register. Every hop can be authenticated, and still the inverter can only tell which system sent the write: the gateway's certificate with Modbus/TCP Security, or only a network address without it.
+
+![An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, optionally passing a delegation token, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated.](../../assets/blog/security-series/gateway-trust.svg)
+
+The last example is illustrative, not a description of what every MCP deployment provides, and it carries the sentence that runs through the whole series:
+
+<Callout title="The running thread">
+Authenticated is not authorized. Authorized is not executed. Executed is not necessarily safe.
+</Callout>
+
+The agent was authenticated. Whether it was authorized to change that inverter, at that moment, to that value, is a separate decision that somebody has to make and enforce. Whether the inverter actually applied the limit is a third question: a read-back shows the state the inverter reports, and only independent process feedback, such as the measured output, shows the physical effect. And whether a correctly applied limit was a safe thing to do depends on the process, not on the protocol.
+
+## How the series is organised
+
+Each post answers one architectural question.
+
+- <SeriesLink to="industrial-secure-channels-secure-messages">Secure channels and secure messages</SeriesLink> asks where cryptographic protection should be applied, and why. It compares TLS and DTLS with message authentication codes, covers encryption, replay protection, multicast, serial links and real-time traffic, and explains why the answer is often "both".
+- <SeriesLink to="industrial-identity-authorization-gateways">Identity, authorization and trust across gateways</SeriesLink> asks where trust originates, where it terminates and where it needs to be re-established. It follows identities through gateways, brokers and protocol converters, including the AI agent example above.
+- Four spotlight posts take the protocol families one design pattern at a time. Each spotlight tells the same five-part story for every protocol: the original trust model, how its security evolved, the mechanisms, the limitations and trade-offs, and what it means in practice. Each ends with a comparison of the group.
+  - <SeriesLink to="industrial-security-integrated-architecture">Integrated security</SeriesLink>: how security becomes part of the application architecture, in OPC UA, OCPP, OpenADR and IEEE 2030.5.
+  - <SeriesLink to="industrial-security-protected-transports">Protected transports</SeriesLink>: how established semantics can be secured without redesigning them, in Modbus, BACnet, EtherNet/IP and Sparkplug B.
+  - <SeriesLink to="industrial-security-protected-messages">Protected messages</SeriesLink>: how individual messages are protected when channel security is not enough, in DNP3, IEC 60870-5, IEC 61850 and KNX.
+  - <SeriesLink to="industrial-security-legacy-real-time">Legacy and real time</SeriesLink>: how legacy, real-time and constrained systems accommodate security, in S7comm, PROFINET and CAN.
+- <SeriesLink to="industrial-security-beyond-the-specification">Beyond the specification</SeriesLink> closes the series with what no specification can guarantee: how implementations are built defensively and tested adversarially, with examples from our own work.
+
+## What this means for software architecture
+
+Three lessons from this overview shape everything that follows.
+
+**Name the profile, not the protocol.** A requirement that says "supports DNP3" or "uses OPC UA" says almost nothing about security. A useful requirement names the profile and its configuration: DNP3 with Secure Authentication version 5 on control functions, OPC UA with SignAndEncrypt and security mode None disabled, Modbus/TCP Security with role-based authorization. Software that talks to many protocols should make the active security profile visible per connection, not bury it in a configuration file.
+
+**Know where every protection ends.** Every channel ends at the component that terminates it, and every gateway, broker and protocol converter that terminates connections is such an endpoint. Draw the path of a command from the person or system that asked for it to the device that executes it, and mark where identity is known, where it is checked and where it is lost. Fine-grained authorization has to happen where the identity that matters is still known, or where it is deliberately passed on with an authenticated delegation.
+
+**Treat cryptography as one layer of five.** Strong channel and message security protect against outsiders. They do little against a compromised insider, a malformed message from an authenticated peer, an expired certificate at three in the morning, or a valid command that should never have been sent. Those threats are handled by authorization, by robust parsing, by lifecycle management and by the people and processes around the system.
+
+## Conclusion
+
+Industrial protocols were not careless about security. They were designed for networks where the wire was assumed to be the boundary, and most of them have since gained the means to protect themselves on networks where it is not. Those means are real, varied and often optional.
+
+So the useful question is never "is this protocol secure?". It is: which profile, implemented how, configured how, deployed where, and protecting against which threat?
+
+The rest of the series answers that question one layer and one protocol family at a time.
+
+<Callout title="Where OT Fabric fits">
+OT Fabric builds open-source implementations of the protocols in this series, and the final post describes, with examples from that work, how we approach what specifications leave open. To report a security issue in any OT Fabric project, write to [security@otfabric.io](mailto:security@otfabric.io).
+</Callout>
+
+*Same wires. Different trust. One question at a time.*
+
+## References
+
+- Security architecture: NIST [SP 800-82 Rev. 3, Guide to OT Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final); IEC 62443 (zones and conduits).
+- TLS: IETF [RFC 9846](https://www.rfc-editor.org/rfc/rfc9846.html), the current TLS 1.3 specification (obsoletes [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)), and [RFC 9325](https://www.rfc-editor.org/rfc/rfc9325).
+- OPC UA: [OPC 10000-2 §4.8](https://reference.opcfoundation.org/specs/OPC-10000-2/4.8), OPC 10000-6 and -14 in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- OCPP: Open Charge Alliance [specifications and whitepapers](https://openchargealliance.org/whitepapers/), including the OCPP 1.6 security whitepaper.
+- OpenADR: [OpenADR 3 specification resources](https://www.openadr.org/openadr-3-0).
+- IEEE 2030.5: [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/).
+- Modbus: Modbus Organization, [Modbus/TCP Security protocol specification, revision 36](https://www.modbus.org/docs/MB-TCP-Security-v36_2021-07-30.pdf).
+- BACnet: ASHRAE 135, Annex AB (BACnet Secure Connect), and [BACnet International resources](https://www.bacnetinternational.org/).
+- EtherNet/IP: ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/).
+- Sparkplug: Eclipse Sparkplug 3.0 specification, also ISO/IEC 20237:2023.
+- DNP3: IEEE 1815-2012; DNP Users Group, [DNP3 Security Layer](https://www.dnp.org/).
+- IEC 60870-5 and IEC 61850: [IEC 62351-3:2023](https://webstore.iec.ch/en/publication/68410), IEC 62351-4, [IEC 62351-5:2023](https://webstore.iec.ch/en/publication/65511), IEC 62351-6, -8 and [-9:2023](https://webstore.iec.ch/en/publication/66864); [IEC TS 60870-5-7:2025](https://webstore.iec.ch/en/publication/87773).
+- KNX: KNX Association, [KNX Data Secure](https://support.knx.org/hc/en-us/articles/360012689639-KNX-Data-Secure).
+- PROFINET: PI, [PROFINET security](https://www.profinet.com/profinet-explained/security) and [specification downloads](https://www.profibus.com/profinet-specification).
+- CAN: CAN in Automation, [CiA 613 series](https://www.can-cia.org/can-knowledge/cia-613-series-can-xl-add-on-services).

@@ -1,18 +1,19 @@
 ---
-// Previous and next part of the "Software architecture for OT" series, shown on every post
-// of the series. Parts that are not published yet are skipped.
-import { protocolSeries, publishedSeriesIds } from '../../data/series';
+// Previous and next part of a series, shown on every post of the series. Parts that are not
+// published yet are skipped.
+import { publishedSeriesIds, seriesOf } from '../../data/series';
 
 interface Props {
 	current: string;
 }
 const { current } = Astro.props;
 const live = await publishedSeriesIds();
-const parts = protocolSeries.parts.filter((p) => live.has(p.id) || p.id === current);
+const series = seriesOf(current)!;
+const parts = series.parts.filter((p) => live.has(p.id) || p.id === current);
 const i = parts.findIndex((p) => p.id === current);
 const label = (id: string) => {
-	const n = protocolSeries.parts.findIndex((p) => p.id === id);
-	return n === 0 ? 'Guide' : `Part ${n} of ${protocolSeries.parts.length - 1}`;
+	const n = series.parts.findIndex((p) => p.id === id);
+	return n === 0 ? 'Guide' : `Part ${n} of ${series.parts.length - 1}`;
 };
 const prev = i > 0 ? parts[i - 1] : undefined;
 const next = i >= 0 && i < parts.length - 1 ? parts[i + 1] : undefined;
@@ -20,7 +21,7 @@ const next = i >= 0 && i < parts.length - 1 ? parts[i + 1] : undefined;
 
 {i >= 0 && (
 	<nav class="ot-series-pager" aria-label="Previous and next in this series">
-		<p class="ot-label">Software architecture for OT · {label(current)}</p>
+		<p class="ot-label">{series.label} · {label(current)}</p>
 		<div class="row">
 			{prev ? (
 				<a href={`/blog/${prev.id}/`} rel="prev">
@@ -34,9 +35,9 @@ const next = i >= 0 && i < parts.length - 1 ? parts[i + 1] : undefined;
 					{next.short}
 				</a>
 			) : (
-				<a class="next" href={`/blog/${protocolSeries.hub}/`}>
+				<a class="next" href={`/blog/${series.hub}/`}>
 					<span class="ot-label">Back to the start →</span>
-					{protocolSeries.parts[0].short}
+					{series.parts[0].short}
 				</a>
 			)}
 		</div>
