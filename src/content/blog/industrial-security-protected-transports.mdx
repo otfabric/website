@@ -79,7 +79,7 @@ The four protocols here share the approach and differ in the details that matter
 
 - **TLS for explicit messages and DTLS for implicit I/O.** CIP Security uses TLS for TCP-based communication, including unconnected messages and class 3 connections, and DTLS for UDP-based class 0 and class 1 I/O connections.
 - **Device authentication** with X.509 certificates or pre-shared keys.
-- **Integrity, with confidentiality as an option.** The EtherNet/IP Integrity Profile authenticates and protects integrity; the EtherNet/IP Confidentiality Profile adds encryption.
+- **Integrity, with confidentiality as an option.** The EtherNet/IP Confidentiality Profile provides endpoint authentication, message integrity and support for confidentiality through encryption. The former EtherNet/IP Integrity Profile has been obsoleted and its capabilities incorporated into the Confidentiality Profile. Whether traffic is encrypted depends on the applicable security requirements, configuration and negotiated cipher suite.
 - **User authentication and roles.** The CIP User Authentication Profile lets a device know the user behind an explicit request, not only the tool, and gives that user authorization roles. ODVA describes both local and centralised authentication arrangements, the latter based on OpenID Connect.
 - **Profiles for small devices**, and a pull model in which devices obtain their configuration and certificates from a server.
 
@@ -146,7 +146,7 @@ The <SeriesLink to="industrial-security-protected-messages">next spotlight</Seri
 
 - Modbus Organization, [Modbus/TCP Security protocol specification](https://www.modbus.org/specs.php), revision dated 30 July 2021 (requirements R-14, R-16 and R-17, R-24 to R-28, R-41 and R-44, R-48 and R-49, R-66 and R-67), and the Modbus application protocol specification.
 - ASHRAE, Standard 135 (BACnet), including the BACnet Secure Connect addendum; [BACnet International](https://www.bacnetinternational.org/) BACnet/SC guidance.
-- ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/) for EtherNet/IP: EtherNet/IP Integrity Profile, EtherNet/IP Confidentiality Profile and CIP User Authentication Profile.
+- ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/) for EtherNet/IP; [CIP Security at a Glance (PUB00319R2)](https://www.odva.org/publication_download/cip-security-at-a-glance-pub-319/), Table 4, on the current profiles (EtherNet/IP Confidentiality, CIP User Authentication, Resource-Constrained, Pull Model) and the obsoleted Integrity Profile; [Expanding CIP Security with the CIP Authorization Profile](https://www.odva.org/wp-content/uploads/2022/03/2022-ODVA-Conference_CIP_Authorization_Profile_Smith-Visoky-Wiberg_FINAL.pdf) (ODVA 2022 conference paper).
 - Eclipse Foundation, [Sparkplug specification 3.0](https://sparkplug.eclipse.org/), security chapter (non-normative); ISO/IEC 20237:2023.
 - OASIS, [MQTT Version 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html), security section.
 - IETF, [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) (obsoletes RFC 8446, which existing profiles such as BACnet/SC reference) and [RFC 9147: DTLS 1.3](https://www.rfc-editor.org/rfc/rfc9147).

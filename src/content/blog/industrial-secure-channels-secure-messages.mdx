@@ -102,7 +102,7 @@ The strengths are the mirror image of the channel's limits. A message proof surv
 
 ## Integrity and confidentiality
 
-A forged trip command or a modified power setpoint can cause physical harm, which is why integrity and authenticity get the most attention in OT. That is reflected in the designs: DNP3 Secure Authentication version 5 has no encryption, IEC 62351-6 recommends against encrypting GOOSE and Sampled Values in layer 2 applications that must deliver within about 3 ms, and CIP Security offers an integrity profile and a separate confidentiality profile.
+A forged trip command or a modified power setpoint can cause physical harm, which is why integrity and authenticity get the most attention in OT. That is reflected in the designs: DNP3 Secure Authentication version 5 has no encryption, IEC 62351-6 recommends against encrypting GOOSE and Sampled Values in layer 2 applications that must deliver within about 3 ms, and CIP Security provides authenticated communication and integrity protection, with confidentiality through encryption where applicable.
 
 That does not make confidentiality unimportant. It matters for:
 
