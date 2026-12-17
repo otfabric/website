@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Three ways to prove that a message is fresh. Challenge-response: the receiver of a critical request sends a random challenge, and the sender must answer with an authentication code over the challenge and the request. Counters: each message carries a sequence number that must be higher than the last one accepted from that sender. Channel sequence: TLS numbers its records implicitly, so a replay inside the session fails, but a new session starts again and the application has to reject old commands itself."><rect width="1000" height="330" fill="#F4F6F8"/><rect x="20" y="14" width="300" height="300" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 356" width="1000" height="356" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Three ways to detect a replayed message. Challenge-response, as in DNP3 Secure Authentication version 5: the receiver of a critical request sends a random challenge, and the sender must answer with an authentication code over the challenge and the request. Counters: each message carries a sequence number that must be new, within the window the receiver accepts for that sender. Channel sequence: TLS numbers its records implicitly, so a replay inside the session fails, but a new session starts again and the application has to reject old commands itself. TLS 1.3 0-RTT early data can be replayed, and DTLS replay detection is optional. None of the three proves that a command is still timely."><rect width="1000" height="356" fill="#F4F6F8"/><rect x="20" y="14" width="300" height="300" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
 <rect x="20" y="14" width="300" height="5" rx="2" fill="#B35A1F"/>
 <text x="36" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Challenge-response</text>
-<text x="36" y="62" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">DNP3 Secure Authentication</text>
+<text x="36" y="62" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">DNP3 SAv5</text>
 <rect x="350" y="14" width="300" height="300" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
 <rect x="350" y="14" width="300" height="5" rx="2" fill="#0A7C80"/>
 <text x="366" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Counter in the message</text>
@@ -9,7 +9,7 @@
 <rect x="680" y="14" width="300" height="300" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
 <rect x="680" y="14" width="300" height="5" rx="2" fill="#2F5D9E"/>
 <text x="696" y="44" font-size="13.5" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Sequence inside a channel</text>
-<text x="696" y="62" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS and DTLS records</text>
+<text x="696" y="62" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS records (DTLS: optional)</text>
 <rect x="38.0" y="80" width="84" height="24" rx="4" fill="#17212B"/>
 <text x="80" y="96" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Master</text>
 <line x1="80" y1="108" x2="80" y2="300" stroke="#D9DFE4" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="2 3"/>
@@ -45,7 +45,7 @@
 <line x1="582" y1="204" x2="590" y2="212" stroke="#B83A26" stroke-width="2" stroke-linecap="butt"/>
 <line x1="582" y1="212" x2="590" y2="204" stroke="#B83A26" stroke-width="2" stroke-linecap="butt"/>
 <text x="498.0" y="203.0" font-size="10" font-weight="400" fill="#B83A26" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">replayed seq 41</text>
-<text x="582" y="232" font-size="10" font-weight="400" fill="#B83A26" text-anchor="end" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">rejected: not newer</text>
+<text x="582" y="232" font-size="10" font-weight="400" fill="#B83A26" text-anchor="end" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">rejected: already seen</text>
 <text x="500" y="290" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">no round trip, receiver keeps state</text>
 <rect x="698.0" y="80" width="84" height="24" rx="4" fill="#17212B"/>
 <text x="740" y="96" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Client</text>
@@ -66,4 +66,5 @@
 <line x1="740" y1="252" x2="913.0" y2="252.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="920,252 913.0,255.6 913.0,248.4" fill="#17212B"/>
 <text x="830.0" y="247.0" font-size="10" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">Write again?</text>
-<text x="830" y="290" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">replay inside a session fails</text></svg>
+<text x="830" y="290" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">replay inside a session fails</text>
+<text x="500" y="342" font-size="11" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">Exceptions: TLS 1.3 0-RTT early data is replayable; DTLS replay detection is optional. Replay protection is not timeliness.</text></svg>

@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no identity, so the inverter sees only the gateway. The gateway is the last point that knows who asked, and so the enforcement point for what may be written."><rect width="1000" height="300" fill="#F4F6F8"/><rect x="42" y="98" width="140" height="44" rx="6" fill="#17212B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="An AI agent controls an inverter through an MCP server and a gateway. The agent authenticates to the MCP server with OAuth, the MCP server reaches the gateway over mutual TLS, and the gateway sends a Modbus TCP write to the inverter. The Modbus request carries no caller identity, so the inverter sees only the gateway. Mutual TLS tells the gateway only that the MCP server called. Caller-specific authorization happens at the MCP server, or at the gateway if the MCP server passes it an authenticated delegation of who asked and what was delegated."><rect width="1000" height="300" fill="#F4F6F8"/><rect x="42" y="98" width="140" height="44" rx="6" fill="#17212B"/>
 <text x="112" y="125" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">AI agent</text>
 <text x="112" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">user’s delegated authority</text>
 <rect x="300" y="98" width="140" height="44" rx="6" fill="#17212B"/>
 <text x="370" y="125" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">MCP server</text>
-<text x="370" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">OAuth access token</text>
+<text x="370" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">authorizes the caller</text>
 <rect x="560" y="98" width="140" height="44" rx="6" fill="#B35A1F"/>
 <text x="630" y="125" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Gateway</text>
-<text x="630" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">enforcement point</text>
+<text x="630" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">enforces device limits</text>
 <rect x="818" y="98" width="140" height="44" rx="6" fill="#17212B"/>
 <text x="888" y="125" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Inverter</text>
 <text x="888" y="164" font-size="11" font-weight="400" fill="#5A6875" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">Modbus server</text>
@@ -16,11 +16,14 @@
 <line x1="442" y1="120" x2="551.0" y2="120.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="558,120 551.0,123.6 551.0,116.4" fill="#17212B"/>
 <text x="500.0" y="115.0" font-size="11" font-weight="400" fill="#17212B" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">mutual TLS</text>
+<text x="500" y="142" font-size="10.5" font-weight="400" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">+ delegation token</text>
 <line x1="702" y1="120" x2="809.0" y2="120.0" stroke="#B35A1F" stroke-width="1.6"/>
 <polygon points="816,120 809.0,123.6 809.0,116.4" fill="#B35A1F"/>
 <text x="759.0" y="115.0" font-size="11" font-weight="400" fill="#B35A1F" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">write register</text>
-<rect x="20" y="210" width="660" height="34" rx="6" fill="#DCEFEF"/>
-<text x="350" y="232" font-size="12" font-weight="600" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Identity of the caller is known: agent, user, tenant, scope</text>
+<rect x="20" y="210" width="420" height="34" rx="6" fill="#DCEFEF"/>
+<text x="230" y="232" font-size="12" font-weight="600" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Caller known here: agent, user, scope</text>
+<rect x="450" y="210" width="230" height="34" rx="6" fill="#F7EDCC"/>
+<text x="565" y="232" font-size="12" font-weight="600" fill="#9A7200" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Only if delegated</text>
 <rect x="690" y="210" width="290" height="34" rx="6" fill="#F6DDD8"/>
 <text x="835" y="232" font-size="12" font-weight="600" fill="#B83A26" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Device sees only the gateway</text>
 <text x="500" y="40" font-size="13" font-weight="600" fill="#17212B" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Authenticated is not authorized. Authorized is not executed. Executed is not necessarily safe.</text>

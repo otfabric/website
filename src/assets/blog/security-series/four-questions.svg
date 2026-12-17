@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 230" width="1000" height="230" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Four separate questions about one command. Authenticated: is the sender who it claims to be? Answered by certificates, keys and tokens. Authorized: may this identity perform this operation on this point now? Answered by policy at an enforcement point. Executed: did the device actually carry it out? Answered by the protocol response and a read-back. Safe: was it the right thing for the process? Answered by interlocks, protection and people."><rect width="1000" height="230" fill="#F4F6F8"/><rect x="20" y="20" width="220" height="170" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 230" width="1000" height="230" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Four separate questions about one command. Authenticated: is the sender who it claims to be? Answered by certificates, keys and tokens. Authorized: may this identity perform this operation on this point now? Answered by policy at an enforcement point. Executed: did the device actually carry it out? Answered by evidence: the protocol response, a read-back of the reported state and independent process feedback. Safe: was it the right thing for the process? Risk is reduced by interlocks, protection and people."><rect width="1000" height="230" fill="#F4F6F8"/><rect x="20" y="20" width="220" height="170" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
 <rect x="20" y="20" width="220" height="5" rx="2" fill="#2F5D9E"/>
 <text x="36" y="56" font-size="15" font-weight="700" fill="#2F5D9E" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Authenticated?</text>
 <text x="36" y="86" font-size="11.5" font-weight="400" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Is the sender who it claims to be?</text>
-<text x="36" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">answered by</text>
+<text x="36" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">addressed by</text>
 <text x="36" y="168" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">certificates, keys, tokens</text>
 <line x1="242" y1="105" x2="251.0" y2="105.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="258,105 251.0,108.6 251.0,101.4" fill="#17212B"/>
@@ -10,7 +10,7 @@
 <rect x="260" y="20" width="220" height="5" rx="2" fill="#0A7C80"/>
 <text x="276" y="56" font-size="15" font-weight="700" fill="#0A7C80" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Authorized?</text>
 <text x="276" y="86" font-size="11.5" font-weight="400" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">May this identity do this, here, now?</text>
-<text x="276" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">answered by</text>
+<text x="276" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">addressed by</text>
 <text x="276" y="168" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">policy at an enforcement point</text>
 <line x1="482" y1="105" x2="491.0" y2="105.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="498,105 491.0,108.6 491.0,101.4" fill="#17212B"/>
@@ -18,14 +18,14 @@
 <rect x="500" y="20" width="220" height="5" rx="2" fill="#B35A1F"/>
 <text x="516" y="56" font-size="15" font-weight="700" fill="#B35A1F" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Executed?</text>
 <text x="516" y="86" font-size="11.5" font-weight="400" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Did the device carry it out?</text>
-<text x="516" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">answered by</text>
-<text x="516" y="168" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">response, read-back, feedback</text>
+<text x="516" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">addressed by</text>
+<text x="516" y="168" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">evidence: read-back, feedback</text>
 <line x1="722" y1="105" x2="731.0" y2="105.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="738,105 731.0,108.6 731.0,101.4" fill="#17212B"/>
 <rect x="740" y="20" width="220" height="170" rx="6" fill="#FFFFFF" stroke="#D9DFE4" stroke-width="1"/>
 <rect x="740" y="20" width="220" height="5" rx="2" fill="#9A7200"/>
 <text x="756" y="56" font-size="15" font-weight="700" fill="#9A7200" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Safe?</text>
 <text x="756" y="86" font-size="11.5" font-weight="400" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Was it right for the process?</text>
-<text x="756" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">answered by</text>
+<text x="756" y="150" font-size="10" font-weight="400" fill="#8A97A3" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">addressed by</text>
 <text x="756" y="168" font-size="10.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">interlocks, protection, people</text>
 <text x="500" y="218" font-size="11.5" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">A yes to one question says nothing about the next.</text></svg>

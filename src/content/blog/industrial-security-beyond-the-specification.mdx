@@ -1,6 +1,6 @@
 ---
 title: 'Beyond the specification: building trustworthy OT software'
-description: A protocol specification defines messages, states and security mechanisms. It cannot guarantee that an implementation parses hostile input safely, survives resource exhaustion, fails closed, keeps secrets out of its logs or asks the application before it acts. What specifications leave open, how to build protocol software defensively, and how to test it adversarially, with examples from our own work at OT Fabric.
+description: Protocol specifications define messages, states, security mechanisms and many failure behaviours. They cannot guarantee that an implementation follows them, parses hostile input safely, withstands resource pressure, rejects what fails verification, keeps secrets out of its logs or asks the application before it acts. What specifications cannot guarantee, how to build protocol software defensively, and how to test it adversarially, with examples from our own work at OT Fabric.
 date: 2026-12-17
 authors: [OT Fabric]
 tags: [security, protocols, software-architecture, testing]
@@ -13,9 +13,9 @@ import SeriesNav from '../../components/blog/SeriesNav.astro';
 import SeriesLink from '../../components/blog/SeriesLink.astro';
 import Callout from '../../components/Callout.astro';
 
-Every post in this series so far has been about what protocol specifications say: which channel, which message authentication, which identity, which key management. This last post is about what they cannot say.
+Every post in this series so far has been about what protocol specifications say: which channel, which message authentication, which identity, which key management. This last post is about what they cannot guarantee.
 
-A specification defines the messages, the states and the security mechanisms of a protocol. It does not define what an implementation does with a length field that claims four gigabytes, with ten thousand half-open connections, with a valid message in the wrong state, or with a password it is about to write to a log. Two implementations can both conform to the same specification, and one of them can be robust while the other falls over at the first malformed frame.
+Specifications define many security mechanisms, limits and failure behaviours: how to reject a malformed message, which state transitions are invalid, how an authentication failure is reported, what a secure default is. OPC UA's specifications, for example, are full of such requirements. What a specification cannot guarantee is that a particular implementation follows those requirements correctly, or remains robust under unexpected combinations of input, state and resource pressure. Two implementations can both claim to conform to the same specification, and one of them can be robust while the other falls over at the first malformed frame.
 
 In the threat model of the <SeriesLink to="industrial-protocol-security-layers-of-trust">hub</SeriesLink>, malformed input and compromised authenticated peers were two of the eight threats. Cryptography does little against either. Implementation quality does most of the work.
 
@@ -29,86 +29,105 @@ Implementing a specification correctly is necessary, not sufficient.
 
 ## What specifications cannot guarantee
 
-Specifications are written to make implementations interoperate. They describe correct behaviour in detail and incorrect input in much less. Six gaps appear in almost every industrial protocol.
+Specifications are written to make implementations interoperate. Where they define failure behaviour, an implementation can still get it wrong; where they leave room, the implementation has to decide. Six areas need attention in almost every industrial protocol implementation.
 
-**Parsing hostile input.** Industrial protocols are full of length fields, counts, nested structures and variable encodings: ASN.1 in MMS, the binary encoding of OPC UA, BACnet tags, the object headers of DNP3. A specification says what a valid structure looks like. It rarely says what to do with a count that does not match the data, a nesting depth of ten thousand, or a length that exceeds the frame. Parsers are where malformed input becomes a crash, a hang, or worse.
+**Parsing hostile input.** Industrial protocols are full of length fields, counts, nested structures and variable encodings: ASN.1 in MMS, the binary encoding of OPC UA, BACnet tags, the object headers of DNP3. Specifications define valid structures and often how to reject invalid ones. An implementation still has to apply that to a count that does not match the data, a nesting depth of ten thousand, or a length that exceeds the frame, before it allocates or loops. Parsers are where malformed input becomes a crash, a hang, or worse.
 
-**Resource limits.** How many connections, sessions, subscriptions, queued events or outstanding requests should a server accept? Most specifications leave limits to the implementation, and an implementation without limits can be exhausted by a single client that is patient enough.
+**Resource limits.** How many connections, sessions, subscriptions, queued events or outstanding requests should a server accept? Some specifications set limits or let peers negotiate them; many leave the numbers to the implementation. An implementation without effective limits can be worn down by a single client that is patient enough.
 
-**State discipline.** Protocols are state machines: a session must be activated before it is used, a select must precede an operate, a key exchange must complete before protected data flows. The specification defines the happy path. Whether an implementation rejects a message in the wrong state, or quietly processes it, is up to the implementation.
+**State discipline.** Protocols are state machines: a session must be activated before it is used, a select must precede an operate, a key exchange must complete before protected data flows. Specifications define the valid transitions and often the response to an invalid one: rejection, discard, deferral or an error. An implementation that quietly processes a message in a forbidden state does not conform, and the mistake is easy to make in code paths that tests rarely reach.
 
-**Failure behaviour.** When a certificate check fails, a key is unknown, a signature does not verify or a peer misbehaves, should the implementation stop, retry, fall back or continue? Fail-open and fail-closed can both be argued for in OT, where availability matters, but the decision has to be made explicitly, not inherited from an error path nobody looked at.
+**Failure behaviour.** When a certificate check fails, a key is unknown, a signature does not verify or a peer is not authorized, the protected operation must be rejected. Security verification failure must not silently grant an operation. OT availability and safety requirements then determine how the system responds to the loss of trusted communication. That is three separate responses, and none of them is "accept it anyway":
 
-**Defaults.** Specifications offer options; implementations choose defaults. Security mode None enabled or disabled, the plain port open or closed, writes allowed or refused by default: defaults decide the security of every deployment whose operator did not change them, which is most of them.
+- **Security response:** reject the protected operation, and do not silently remove the security requirement.
+- **Communication response:** alarm, reconnect, retry securely, or use a redundant authenticated path.
+- **Process response:** continue under local control, hold an approved state, or enter a defined safe condition.
 
-**Interoperability pressure.** "Be liberal in what you accept" helps devices from different vendors work together, and it is exactly the wrong instinct for security. Every quirk an implementation tolerates for one vendor is a quirk an attacker can use.
+**Defaults.** Some standards prescribe secure defaults, such as OPC UA's guidance that security mode None be disabled by default. Where a specification offers options without one, the implementation chooses. Security mode None enabled or disabled, the plain port open or closed, writes allowed or refused by default: defaults decide the security of every deployment whose operator did not change them.
 
-None of these are failures of the specifications. They are outside what a specification can usefully define. They are the implementer's responsibility.
+**Interoperability pressure.** "Be liberal in what you accept" helps devices from different vendors work together. Not every tolerance is a weakness, but leniency that is ambiguous, unbounded or touches security-relevant fields gives an attacker room: a quirk accepted for one vendor is accepted for everyone.
+
+None of these are failures of the specifications. They are where a correct specification meets an implementation that has to be correct too, and that is the implementer's responsibility.
 
 ## Building defensively
 
 A protocol implementation sits between bytes on a wire and an effect on a device. Five defensive stages along that path address most of the gaps above.
 
-![Defensive stages that a protocol implementation adds beyond its specification. Bounded parsing: every length, count and nesting depth is checked against a limit before memory is allocated. Strict state: messages are accepted only in the states where the specification allows them. Policy before effect: an application hook decides whether a write, an operate or a configuration change may happen, with the identity the protocol provided. Tracked execution: commands are followed from accepted to confirmed. Observability: refusals, failures and security events are logged and counted, without secrets or payloads. Around all five, adversarial tests.](../../assets/blog/security-series/defensive-stack.svg)
+![Defensive stages that a protocol implementation adds beyond its specification. Bounded parsing: every length, count and nesting depth is checked against a limit before memory is allocated. Strict state: messages are accepted only in the states where the specification allows them. Policy before effect: after the protocol's mandatory checks, an application hook can refuse a write, an operate or a configuration change, with the identity the protocol provided. Tracked execution: commands are followed from accepted to the state the device reports. Observability: refusals, failures and security events are logged and counted, without secrets. Around all five, adversarial tests: fuzzing, hostile peers, chaos, interoperability with independent stacks, and review.](../../assets/blog/security-series/defensive-stack.svg)
 
-**1. Bounded parsing.** Check every length, count and depth against a limit before allocating memory or looping. Reject structures that are internally inconsistent instead of trying to make sense of them. Use a memory-safe language where possible, so that a parsing mistake becomes an error rather than a memory corruption.
+**1. Bounded parsing.** Check every length, count and depth against a limit before allocating memory or looping. Reject structures that are internally inconsistent instead of trying to make sense of them. Use a memory-safe language where possible. It removes most memory corruption; it does not by itself stop a parsing mistake from becoming a panic, an excessive allocation or a denial of service, so the bounds still matter.
 
-**2. Strict state.** Accept a message only in the states where the specification allows it, and treat anything else as a protocol error. Bound everything that accumulates per peer: connections, sessions, subscriptions, queues, outstanding requests. Close what is idle.
+**2. Strict state.** Accept a message only in the states where the specification allows it, and handle anything else the way the specification requires: reject, discard, defer or report an error. Bound everything that accumulates per peer: connections, sessions, subscriptions, queues, outstanding requests. Close what is idle.
 
-**3. Policy before effect.** A protocol library knows how to decode a write; it does not know whether the write should happen. That decision belongs to the application, so the library should ask, before anything changes, and pass along whatever identity the protocol provided: a certificate, a user token, a role, or only an address.
+**3. Policy before effect.** A protocol library knows how to decode a write, and it enforces what the protocol makes mandatory: authentication, integrity, native roles and permissions. It does not know whether a particular write should happen in this plant. That decision belongs to the application, so the library should ask, before anything changes, and pass along whatever identity the protocol provided: a certificate, a user token, a role, or only an address. A policy hook supplements the protocol's checks or implements an explicitly delegated decision; it never bypasses them.
 
-**4. Tracked execution.** Follow a command from sent to accepted to confirmed, and expose each step to the application, as the <a href="/blog/industrial-protocol-write-control-semantics/">first series described for writes and controls</a>. Authorized is not executed, and the software should not pretend otherwise.
+| Enforcement | Owner |
+|---|---|
+| Mandatory protocol security checks | Protocol implementation |
+| Native roles and permissions | Protocol implementation and its configuration |
+| Application-specific operation policy | The integrating application |
+| Functional safety and process interlocks | Control and safety systems |
 
-**5. Observability.** Log and count refusals, authentication failures, protocol errors and resource limits, in a form that security monitoring can consume. Keep secrets, payloads and authorization headers out of logs, because logs travel further than the systems that write them.
+**4. Tracked execution.** Follow a command from sent to accepted to the state the device reports, and expose each step to the application, as the <a href="/blog/industrial-protocol-write-control-semantics/">first series described for writes and controls</a>. Authorized is not executed, a reported state is not an independently verified physical effect, and the software should not pretend otherwise.
+
+**5. Observability.** Log and count refusals, authentication failures, protocol errors and resource limits, in a form that security monitoring can consume. Treat logs without secrets as an engineering requirement: passwords, keys, tokens and authorization headers never belong in them, because logs travel further than the systems that write them. Operational context, such as which point was written by which identity, is often needed for an investigation, so decide deliberately what is recorded and who may read it.
 
 ### Examples from our own libraries
 
 The libraries we maintain at OT Fabric try to follow these stages. A few public examples, taken from their documentation:
 
-- **Limits before work.** The OPC UA server in go-opcua caps connections, queued notifications and decoded requests in flight, revises subscription lifetimes to a maximum, and paces the expensive asymmetric cryptography of clients that have not authenticated yet, so that unauthenticated clients cannot exhaust it. The OCPP server in go-ocpp closes connections whose handshake it refuses, so that refused requests cannot hold resources past its station limit.
-- **Policy hooks.** A BACnet device served with go-bacnet accepts writes from whoever can reach it, unless the application's write hook refuses them. The library makes the decision point explicit; the policy is the application's.
-- **Logs without secrets.** Diagnostics in our libraries are designed not to carry passwords, payloads or authorization headers.
+- **Limits before work.** The OPC UA server in go-opcua bounds its connections, sessions and queues, gives any one source of clients only a share of the sessions and connections, and limits the rate of audit events caused by unauthenticated clients. These limits reduce the ability of unauthenticated clients to consume disproportionate resources and help preserve capacity for legitimate connections. The OCPP server in go-ocpp bounds frame size, station count, queue lengths and handshake time by default, and closes connections whose handshake it refuses, so that refused requests do not hold resources.
+- **Policy hooks.** A BACnet device served with go-bacnet gives the application decision points for writes and for other services. BACnet itself does not decide who may write; the library makes that decision point explicit, and the policy is the application's.
+- **Logs without secrets.** We treat it as a requirement that credentials, keys and authorization tokens stay out of diagnostics. go-ocpp, for example, never logs credentials or authorization tokens, and redacts a station's password in every standard encoder and log handler.
 - **Deliberate friction in tools.** The S7comm command-line client requires the operator to mark a write as dangerous, and then asks for confirmation; skipping the prompt is reserved for automation that has no one to answer it.
 
 These are small decisions. Taken together, they are the difference between an implementation of a protocol and a component that can be trusted on a network.
 
 ## Testing adversarially
 
-Conformance and interoperability tests ask: does the implementation do the right thing with correct input? Adversarial testing asks the opposite: what does it do with everything else? Five kinds of tests answer that.
+Conformance tests check that an implementation follows the specification, including negative cases with malformed input and invalid states. Interoperability tests check that it works with others. Adversarial testing goes further: what does it do with everything else, at scale and under pressure? Five kinds of tests answer that.
 
-**Fuzzing.** Feed every decoder with generated and mutated input, and check that it never crashes, hangs or allocates without bound. Fuzzing is especially effective on the binary encodings of industrial protocols, and especially important for the decoders that run before any authentication has happened.
+**Fuzzing.** Feed decoders with generated and mutated input, and look for crashes, hangs and unbounded allocation. Fuzzing searches for violations; it does not assert budgets, so pair it with hardening tests that check specific limits hold. It is especially effective on the binary encodings of industrial protocols, and especially important for the decoders that run before any authentication has happened.
 
-**Hostile peers.** Test the implementation against a peer that misbehaves on purpose: garbage, truncated and oversized frames, messages in the wrong state, slow clients that hold connections open, pipelined requests, abandoned sessions. The well-behaved clients running alongside should not notice.
+**Hostile peers.** Test the implementation against a peer that misbehaves on purpose: garbage, truncated and oversized frames, messages in the wrong state, slow clients that hold connections open, pipelined requests, abandoned sessions. The objective is that well-behaved clients running alongside keep working within their budgets; shared CPU, bandwidth and operating system resources mean that is something to measure, not assume.
 
 **Chaos.** Industrial networks lose, duplicate, reorder and corrupt frames, and devices restart at bad moments. Tests that inject these faults, with seeds that make every failure replayable, show whether recovery and security state survive them. Several of our libraries run their own end-to-end tests over in-memory networks with seeded loss, duplication, reordering, corruption, jitter and pulled cables.
 
-**Interoperability with independent stacks.** Testing only against yourself hides your own misreadings of the specification. Each of our protocol libraries has an [interoperability suite](/blog/why-every-protocol-gets-an-interop-suite/) that runs it against independent implementations. Passing it shows interoperability with the stacks tested; it is not a conformance certification. It does catch the leniency and strictness mismatches that become security problems.
+**Interoperability with independent stacks.** Testing only against yourself hides your own misreadings of the specification. Each of our protocol libraries has an [interoperability suite](/blog/why-every-protocol-gets-an-interop-suite/) that runs it against independent implementations. Passing it shows interoperability with the stacks and features tested; it does not cover every feature or security profile, and it is not a conformance certification. Independent implementations can also agree on the same wrong reading, so interoperability complements conformance rather than replacing it. It does catch the leniency and strictness mismatches that become security problems.
 
-**Analysis and review.** Static analysis on every change, and recurring security review of the code with a threat model in mind, find classes of bugs that tests do not reach. Findings are triaged privately, fixed, and turned into regression tests, and vulnerabilities in our projects are handled through private advisories before anything is published.
+**Analysis and review.** Ordinary static checks on every change, and deeper security-specific analysis and review of the code with a threat model in mind, on a regular schedule rather than on every change, find classes of bugs that tests do not reach. Findings are triaged privately, fixed, and turned into regression tests, and vulnerabilities in our projects are handled through private advisories before anything is published.
 
 ### What testing cannot prove
 
-Adversarial testing finds bugs; it does not prove their absence. It also cannot answer the questions that this series kept returning to: whether a deployment uses the secure profile, whether the identity at a gateway is specific enough, whether the keys are rotated, whether a valid command is a safe one. Those are properties of configuration, deployment and operation. Good software makes them visible and hard to get wrong. It cannot make them right on its own.
+Adversarial testing finds bugs; it does not prove their absence. Each test is bounded evidence against a particular class of failure. It also cannot answer the questions that this series kept returning to: whether a deployment uses the secure profile, whether the identity at a gateway is specific enough, whether the keys are rotated, whether a valid command is a safe one. Those are properties of configuration, deployment and operation. Good software makes them visible and hard to get wrong. It cannot make them right on its own.
 
 ## The running examples, one last time
 
-**Reading an inverter.** A Modbus server that bounds its connections, rejects malformed frames and refuses writes it was not configured for is still unauthenticated, but it is much harder to knock over or misuse.
+**Reading an inverter.** A Modbus server that bounds its connections, rejects malformed frames and refuses writes it was not configured for is still unauthenticated, but it is harder to knock over or misuse.
 
-**Operating a breaker.** A DNP3 or IEC 60870-5 stack that rejects controls in the wrong state, persists its replay counters, reports authentication failures and asks the application before operating turns the protocol's security features into something an operator can rely on.
+**Operating a breaker.** A DNP3 or IEC 60870-5 stack that rejects controls in the wrong state, keeps or safely re-establishes its replay state as its security context requires, reports authentication failures and asks the application before operating turns the protocol's security features into something an operator can rely on.
 
 **Managing an EV charger.** An OCPP central system that limits handshakes, refuses unknown stations early and logs security events from the fleet is the operational half of OCPP's security profiles.
 
-**An AI agent through an MCP server and a gateway.** Narrow tools with typed, bounded parameters, policy hooks that know who asked, tracked execution with a read-back, and logs that tie every write to a user and an agent: the defensive stages of this post, applied one level up.
+**An AI agent through an MCP server and a gateway.** Narrow tools with typed, bounded parameters, authorization where the caller is known or delegated, tracked execution with a read-back of the reported state, and logs that tie every write to a user and an agent: the defensive stages of this post, applied one level up.
 
 ## Conclusion of the series
 
 This series started with a principle: security is not a property of a protocol name, but of a specific protocol profile, implementation, configuration and deployment.
 
-The posts in between followed that principle through five layers of trust, through secure channels and secure messages, through identities that fade at every gateway, and through fifteen protocol families and profiles in four design patterns. Integrated protocols showed that built-in security moves the hard problems to operations. Protected transports showed that a new envelope leaves old semantics as permissive as they were. Protected messages showed that the proof can travel with the message, and that the keys carry the weight. Legacy and real-time protocols showed that, where the protocol cannot help, the boundary decides.
+The posts in between followed that principle through five layers of trust, through secure channels and secure messages, through identities that fade at every gateway, and through fifteen protocol families and profiles in four design patterns. Integrated protocols showed that built-in security moves the hard problems to operations. Protected transports showed that a new envelope does not change the old semantics, so authorization still has to come from somewhere. Protected messages showed that the proof can travel with the message, and that the keys carry the weight. Legacy and real-time protocols showed that, where the protocol cannot help, the boundary decides.
 
-This post added the part that no specification can: the implementation. Robust parsing, strict state, explicit policy, tracked execution, honest logging and adversarial testing do not replace any of the protocol mechanisms. They are what lets those mechanisms hold.
+This post added the part that no specification can guarantee: the implementation. Robust parsing, strict state, explicit policy, tracked execution, honest logging and adversarial testing do not replace any of the protocol mechanisms. They are what lets those mechanisms hold.
 
 *Authenticated is not authorized. Authorized is not executed. Executed is not necessarily safe. And specified is not implemented.*
+
+## References
+
+- OPC Foundation, OPC 10000-2 (Security Model) and OPC 10000-4 (Services, including error handling), in the [OPC UA online reference](https://reference.opcfoundation.org/).
+- NIST [SP 800-82 Rev. 3, Guide to Operational Technology Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final).
+- IEC 62443-4-1 (secure product development lifecycle) and IEC 62443-4-2 (technical security requirements for components), in the [IEC webstore](https://webstore.iec.ch/).
+- IETF, [RFC 9413: Maintaining Robust Protocols](https://www.rfc-editor.org/rfc/rfc9413), on the limits of "be liberal in what you accept".
+- Public security documentation of the libraries named above: [go-opcua](https://github.com/otfabric/go-opcua/blob/main/SECURITY.md), [go-ocpp](https://github.com/otfabric/go-ocpp/blob/main/SECURITY.md), [go-bacnet](https://github.com/otfabric/go-bacnet/blob/main/SECURITY.md) and [s7commctl](https://github.com/otfabric/s7commctl/blob/main/SECURITY.md).
 
 <Callout title="Reporting a vulnerability">
 If you find a security issue in any OT Fabric project, please report it privately to [security@otfabric.io](mailto:security@otfabric.io).

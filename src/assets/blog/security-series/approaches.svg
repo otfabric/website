@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 456" width="1000" height="456" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Where each approach puts the protection between two endpoints. A, integrated: the application itself authenticates peers and users and protects messages, so security is part of the protocol design. B, protected transport: unchanged application messages travel through a protected channel that ends at each endpoint. C, protected messages: each message or critical exchange carries its own authentication, so it can cross serial links, multicast and intermediaries. D, constrained trust: the protocol carries no protection and the network boundary around it restricts who can reach it."><rect width="1000" height="456" fill="#F4F6F8"/><rect x="14" y="32" width="24" height="24" rx="4" fill="#0A7C80"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 456" width="1000" height="456" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Where each approach puts the protection between two endpoints. A, integrated: security is defined in the protocol itself, and what it covers depends on the mode and profile in use. B, protected transport: existing application messages travel through a protected channel that ends where it is terminated. C, protected messages: each message or critical exchange carries its own authentication, so it can cross serial links, multicast and intermediaries. D, constrained trust: the protocol carries no protection and the network boundary around it restricts who can reach it."><rect width="1000" height="456" fill="#F4F6F8"/><rect x="14" y="32" width="24" height="24" rx="4" fill="#0A7C80"/>
 <text x="26.0" y="49.28" font-size="14.879999999999999" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="Barlow Semi Condensed, IBM Plex Sans, Segoe UI, sans-serif">A</text>
 <text x="48" y="50" font-size="14" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Integrated</text>
-<text x="48" y="70" font-size="11.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">application authenticates peers, users and messages</text>
+<text x="48" y="70" font-size="11.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">security defined in the protocol (mode-dependent)</text>
 <rect x="110" y="88" width="80" height="28" rx="4" fill="#17212B"/>
 <text x="150" y="107" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Endpoint</text>
 <rect x="810" y="88" width="80" height="28" rx="4" fill="#17212B"/>
@@ -10,11 +10,11 @@
 <rect x="804" y="82" width="92" height="40" rx="6" fill="none" stroke="#0A7C80" stroke-width="2"/>
 <line x1="202" y1="102" x2="791.0" y2="102.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="798,102 791.0,105.6 791.0,98.4" fill="#17212B"/>
-<text x="500.0" y="94" font-size="11" font-weight="400" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">protocol messages with built-in security</text>
+<text x="500.0" y="94" font-size="11" font-weight="400" fill="#0A7C80" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">protocol-defined security, per mode and profile</text>
 <rect x="14" y="132" width="24" height="24" rx="4" fill="#2F5D9E"/>
 <text x="26.0" y="149.28" font-size="14.879999999999999" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="Barlow Semi Condensed, IBM Plex Sans, Segoe UI, sans-serif">B</text>
 <text x="48" y="150" font-size="14" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Protected transport</text>
-<text x="48" y="170" font-size="11.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">unchanged messages inside a protected channel</text>
+<text x="48" y="170" font-size="11.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">existing messages in a protected channel</text>
 <rect x="110" y="188" width="80" height="28" rx="4" fill="#17212B"/>
 <text x="150" y="207" font-size="11.5" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Endpoint</text>
 <rect x="810" y="188" width="80" height="28" rx="4" fill="#17212B"/>
@@ -22,7 +22,7 @@
 <rect x="196" y="190" width="608" height="24" rx="12" fill="#E1E9F5" stroke="#2F5D9E" stroke-width="1"/>
 <line x1="206" y1="202" x2="787.0" y2="202.0" stroke="#17212B" stroke-width="1.6"/>
 <polygon points="794,202 787.0,205.6 787.0,198.4" fill="#17212B"/>
-<text x="500.0" y="186" font-size="11" font-weight="400" fill="#2F5D9E" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS or DTLS channel, ends at each endpoint</text>
+<text x="500.0" y="186" font-size="11" font-weight="400" fill="#2F5D9E" text-anchor="middle" font-family="IBM Plex Mono, SFMono-Regular, Consolas, monospace">TLS or DTLS channel, ends where it terminates</text>
 <rect x="14" y="232" width="24" height="24" rx="4" fill="#B35A1F"/>
 <text x="26.0" y="249.28" font-size="14.879999999999999" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="Barlow Semi Condensed, IBM Plex Sans, Segoe UI, sans-serif">C</text>
 <text x="48" y="250" font-size="14" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Protected messages</text>
