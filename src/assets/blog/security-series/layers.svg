@@ -32,5 +32,6 @@
 <text x="818" y="84" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Lifecycle and</text>
 <text x="818" y="104" font-size="15" font-weight="600" fill="#17212B" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">resilience</text>
 <text x="818" y="146" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">Do the guarantees hold</text>
-<text x="818" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">for twenty years?</text>
+<text x="818" y="164" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">for the equipment’s</text>
+<text x="818" y="182" font-size="12.5" font-weight="400" fill="#5A6875" text-anchor="start" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif">lifetime?</text>
 <text x="500" y="244" font-size="11.5" font-weight="400" fill="#8A97A3" text-anchor="middle" font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-style="italic">Complementary dimensions, not a protocol stack: one mechanism can serve several layers.</text></svg>

@@ -51,7 +51,7 @@ The four protocols here share the approach and differ in the details that matter
 
 **Original trust model.** BACnet was standardised as ASHRAE 135 in 1995 for building automation. BACnet/IP runs over UDP port 47808, relies on broadcasts for discovery, and uses BACnet broadcast management devices (BBMDs) to carry broadcasts across subnets. Any device on the network can send requests to any other; what it may read or write is limited only by the target device's own restrictions.
 
-**Security evolution.** An earlier network security clause, added around 2010, saw little adoption. The approach that stuck is BACnet Secure Connect (BACnet/SC), defined in an addendum to ASHRAE 135 that went to public review in 2019. Instead of securing BACnet messages, it defines a new BACnet datalink, alongside Ethernet, MS/TP and BACnet/IP.
+**Security evolution.** BACnet's earlier network security clause, last revised in 2010, was removed from the standard in 2019, in the same step that added BACnet Secure Connect (BACnet/SC): Addendum bj to ASHRAE 135-2016, published in November 2019 and part of ASHRAE 135-2020. Instead of securing BACnet messages, it defines a new BACnet datalink, alongside Ethernet, MS/TP and BACnet/IP.
 
 **Security mechanisms.**
 

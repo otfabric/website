@@ -73,7 +73,6 @@ A security association protects communication between its two endpoints. When a 
 
 - **Two generations.** Devices built to the 2013 specification and to the 2023 standard implement different security designs. "IEC 62351-5 support" needs an edition to mean anything.
 - **Serial bandwidth.** On 101 links, every byte of security overhead competes with process data.
-- **A newer generation.** The 2023 design is a distinct, recent specification generation; check what a device actually implements rather than assume it.
 - **Key and role management.** As with DNP3, the cryptography is the easy part; provisioning, roles and rotation across a fleet of stations are the work.
 
 **Practical implications.** Specify the edition and the profile in procurement, not just the standard number. On 104, combine TLS for the channel with IEC 62351-5 for authentication of controls between the two association endpoints. Plan how security associations are re-established after a station restart or a link failure, because that is part of recovery, not only of security.
@@ -131,7 +130,7 @@ A security association protects communication between its two endpoints. When a 
 The four protocols reached the same architecture from different directions, and they share most of its trade-offs.
 
 - **What is protected.** Critical functions in DNP3 SAv5, and all protected messages in the DNP3 Security Layer; the messages the profile protects under the 2023 IEC 62351-5; every GOOSE and Sampled Values frame under IEC 62351-6; every secure telegram in KNX Data Secure.
-- **How replay is detected.** Challenges in DNP3 SAv5; the anti-replay mechanism of the secure data exchange in DNP3-SL, not the association as such; sequence numbers in IEC 62351-5:2023 and KNX Data Secure; counters and time-related information in IEC 62351-6.
+- **How replay is detected.** Challenges in DNP3 SAv5; the anti-replay mechanism of the secure data exchange in DNP3-SL; sequence numbers in IEC 62351-5:2023 and KNX Data Secure; counters and time-related information in IEC 62351-6.
 - **Confidentiality.** None in DNP3 SAv5; authenticated encryption in DNP3-SL and, optionally, in IEC 62351-5:2023; optional and discouraged on the fastest IEC 61850 paths; included in KNX Data Secure.
 - **Keys.** Pairwise keys in DNP3 and IEC 60870-5, plus multicast keys for unbalanced IEC 101 under IEC TS 60870-5-7:2025; group keys from a key distribution centre in IEC 61850; group keys from the engineering tool in KNX.
 - **Who can produce an accepted message.** Anyone with the key: the peer in a pairwise design, every group member in a multicast design.
