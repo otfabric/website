@@ -59,7 +59,7 @@ PubSub follows a different model because it has no session: depending on the con
 - **Certificate management.** The CSMS can ask a station to generate a key pair and a certificate signing request, return the signed certificate, and install or remove trusted root certificates. This is what makes profile 3 workable for a fleet.
 - **Signed firmware.** With the secure firmware update functionality, a station verifies the signature on a firmware image before installing it, independently of the connection that delivered it.
 - **Signed meter values.** A station can carry meter values signed by the meter, so that a billing system can verify the measurement independently of the connection; this is documented for OCPP 1.6 and the 2.x series. It protects the metering data inside a message, not the message itself.
-- **Signed messages.** The JSON over WebSocket implementation guide of OCPP 2.x defines an optional signed message format based on JSON Web Signature. It can wrap a message so that the signature survives an intermediary that terminates TLS.
+- **Signed messages.** The JSON over WebSocket implementation guide of OCPP 2.1 (Part 4, section 7) defines an optional signed message format based on JSON Web Signature. It can wrap a message so that the signature survives an intermediary that terminates TLS.
 - **Security events.** Stations report events such as failed authentication, firmware verification failures or changed settings to the CSMS.
 
 **Limitations and trade-offs.**
@@ -121,7 +121,7 @@ Seen together, the four protocols make different choices on the same questions.
 - **How is the channel secured?** OPC UA uses its own secure channel or TLS; the energy protocols use TLS, mutual in IEEE 2030.5 and OCPP profile 3, server-only in OpenADR 3 and OCPP profile 2.
 - **Where is authorization?** In OPC UA, in the server's role permissions per node. In the other three, mostly in the central system's business logic.
 - **What is the lifecycle model?** OPC UA and OCPP specify certificate management. OpenADR leaves credential provisioning to the deployment. IEEE 2030.5-2018's manufacturing PKI chooses identities meant to last as long as the device.
-- **What is protected beyond the channel?** OCPP signs firmware and meter values, and OCPP 2.x can optionally sign messages. OPC UA PubSub can sign messages. OpenADR 3 can sign webhook payloads. Otherwise, protection ends where TLS or the secure channel ends.
+- **What is protected beyond the channel?** OCPP signs firmware and meter values, and OCPP 2.1 can optionally sign messages. OPC UA PubSub can sign messages. OpenADR 3 can sign webhook payloads. Otherwise, protection ends where TLS or the secure channel ends.
 
 <Callout title="The shared insight">
 Integrated security moves the hard problems from cryptography to operations. All four families define cryptographic security mechanisms. Their actual guarantees depend on the selected version, profile, configuration, implementation and operational trust model: which modes are disabled, how certificates and credentials are issued and renewed, and whether the central system's authorization is as careful as the protocol's authentication.

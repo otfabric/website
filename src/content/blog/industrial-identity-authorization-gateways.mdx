@@ -143,7 +143,7 @@ In every case, the question is the same: when a person leaves, a device is repla
 
 **Operating a breaker.** The control system knows the dispatcher and makes the fine-grained decision: this person, this breaker, this action, now. The gateway enforces coarser limits. The outstation enforces Secure Authentication, and where IEC 62351-8 roles are available, the role. Logs at the control system tie the action to a person.
 
-**Managing an EV charger.** The CSMS authenticates each station by its certificate or password, and authorizes drivers by their ID tokens. For most commands, the station has no notion of which CSMS operator triggered them; that decision lives in the CSMS and its user management. Optional signed messages, defined in the OCPP 2.x JSON over WebSocket guide, can add protection that survives an intermediary.
+**Managing an EV charger.** The CSMS authenticates each station by its certificate or password, and authorizes drivers by their ID tokens. For most commands, the station has no notion of which CSMS operator triggered them; that decision lives in the CSMS and its user management. Optional OCPP 2.1 signed messages can add protection that survives an intermediary.
 
 **An AI agent through an MCP server and a gateway.** Covered above: authorize where the user and the agent are known, delegate deliberately if the gateway has to decide, constrain at the gateway, re-check before late execution, verify the effect, record everything.
 
@@ -171,7 +171,7 @@ The next four posts look at the protocols themselves, one security design patter
 
 - IEC 62351-8 (role-based access control for power systems), in the [IEC webstore](https://webstore.iec.ch/).
 - OPC Foundation, OPC 10000-2 (Security Model), OPC 10000-12 (Discovery and Global Services) and OPC 10000-18 (Role-Based Security), in the [OPC UA online reference](https://reference.opcfoundation.org/).
-- Modbus Organization, [Modbus/TCP Security protocol specification](https://www.modbus.org/specs.php).
+- Modbus Organization, [Modbus/TCP Security protocol specification, revision 36](https://www.modbus.org/docs/MB-TCP-Security-v36_2021-07-30.pdf).
 - IEEE 1815-2012 (DNP3 Secure Authentication version 5); [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/).
 - IETF, [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749) and [RFC 8693: OAuth 2.0 Token Exchange](https://www.rfc-editor.org/rfc/rfc8693), one standard way to issue a narrowly scoped token for a downstream service.
 - Model Context Protocol, [authorization specification](https://modelcontextprotocol.io/specification).

@@ -117,7 +117,7 @@ The table compares the communication security mechanisms of each family, that is
 | Protocol family | Channel (L2) | Message (L3) | Identity and authorization (L4) |
 |---|---|---|---|
 | OPC UA | Native: SecureChannel with Sign or SignAndEncrypt; TLS in WebSocket and HTTPS mappings; mode None exists | Native, configurable: PubSub security modes with group keys from a Security Key Service; client/server messages rely on the SecureChannel | Native: application certificates, user identity tokens, role permissions per node |
-| OCPP 2.0.1, 2.1 (1.6 with the security whitepaper) | Profile: TLS in security profiles 2 and 3; profile 1 has none | Signed firmware, signed meter values; optional signed messages (JSON Web Signature) in the OCPP 2.x JSON over WebSocket guide | Native: station password (profiles 1, 2) or client certificate (profile 3); ID tokens for drivers |
+| OCPP 2.0.1, 2.1 (1.6 with the security whitepaper) | Profile: TLS in security profiles 2 and 3; profile 1 has none | Signed firmware, signed meter values; OCPP 2.1 optional signed messages (JSON Web Signature) | Native: station password (profiles 1, 2) or client certificate (profile 3); ID tokens for drivers |
 | OpenADR 3 | Native: HTTPS with a server certificate | Optional signatures on webhook payloads; REST messages rely on TLS | Native in authenticated deployments: OAuth 2.0 client credentials; non-authenticating VTNs exist |
 | IEEE 2030.5 (2018, 2023) | Native: mutual TLS with device certificates; a mandatory cipher suite (2018) | None beyond TLS | Native: certificate-derived device identifiers (2018 manufacturing PKI) and server-side registration and access decisions |
 | Modbus, SunSpec | Profile: Modbus/TCP Security, mutual TLS on port 802; integrity-only suites allowed | None | Profile: role in the client certificate; role-to-rights rules defined by the vendor |
@@ -201,7 +201,7 @@ OT Fabric builds open-source implementations of the protocols in this series, an
 - OCPP: Open Charge Alliance [specifications and whitepapers](https://openchargealliance.org/whitepapers/), including the OCPP 1.6 security whitepaper.
 - OpenADR: [OpenADR 3 specification resources](https://www.openadr.org/openadr-3-0).
 - IEEE 2030.5: [IEEE 2030.5-2023](https://standards.ieee.org/ieee/2030.5/11216/).
-- Modbus: Modbus Organization, [Modbus/TCP Security protocol specification](https://www.modbus.org/specs.php).
+- Modbus: Modbus Organization, [Modbus/TCP Security protocol specification, revision 36](https://www.modbus.org/docs/MB-TCP-Security-v36_2021-07-30.pdf).
 - BACnet: ASHRAE 135, Annex AB (BACnet Secure Connect), and [BACnet International resources](https://www.bacnetinternational.org/).
 - EtherNet/IP: ODVA, [CIP Security](https://www.odva.org/technology-standards/distinct-cip-services/cip-security/).
 - Sparkplug: Eclipse Sparkplug 3.0 specification, also ISO/IEC 20237:2023.
