@@ -1,0 +1,142 @@
+---
+title: 'Protected transports: Modbus, BACnet, EtherNet/IP and Sparkplug B'
+description: Some industrial protocols kept their messages exactly as they were and added a protected channel underneath. Modbus/TCP Security, BACnet Secure Connect, CIP Security for EtherNet/IP and Sparkplug B over MQTT with TLS show what that approach preserves, what it secures, and why authorization and intermediaries remain the open questions.
+date: 2026-12-17
+authors: [OT Fabric]
+tags: [security, protocols, building-automation, automation]
+cover:
+  alt: Four protocols, each with its unchanged application messages inside a protected channel. Modbus PDUs over TLS on port 802, BACnet APDUs over BACnet Secure Connect with TLS 1.3, CIP over CIP Security with TLS and DTLS, and Sparkplug payloads over MQTT with TLS.
+  image: ../../assets/blog/security-series/cover-transports.png
+---
+
+import SeriesNav from '../../components/blog/SeriesNav.astro';
+import SeriesLink from '../../components/blog/SeriesLink.astro';
+import Callout from '../../components/Callout.astro';
+
+There are millions of Modbus devices, BACnet controllers and EtherNet/IP drives in service, and the software that talks to them has decades of investment in their messages: register maps, object models, device profiles, configuration tools. Redesigning those messages for security would break all of it.
+
+So the organisations behind these protocols took a different path. They kept the application messages exactly as they were and placed a protected channel underneath. A Modbus request over Modbus/TCP Security is the same Modbus request; it simply travels inside TLS.
+
+This post asks: **how can established semantics be secured without redesigning them?** And what is left unsecured when only the transport changes?
+
+<SeriesNav current="industrial-security-protected-transports" />
+
+The four protocols here share the approach and differ in the details that matter: whether the channel ends at the device or at an intermediary, and whether anything beyond the channel decides what an authenticated peer may do.
+
+![Where the protected channel ends in each protected-transport protocol. Modbus/TCP Security and CIP Security protect a connection between two devices, so the channel ends at the device. BACnet Secure Connect routes messages through a hub, so each node has a TLS connection to the hub and the hub sees every message. Sparkplug B runs over an MQTT broker, so the broker terminates every TLS connection and sees and forwards every message.](../../assets/blog/security-series/transport-paths.svg)
+
+## Modbus: a role in a certificate
+
+**Original trust model.** Modbus was published in 1979 for serial links between a controller and its devices. Modbus/TCP, from the late 1990s, put the same requests on TCP port 502. A request carries a unit identifier, a function code, an address and data. There is no field for a sender, a key or a sequence number, and a device answers any request that reaches it.
+
+**Security evolution.** The Modbus Organization published the Modbus/TCP Security protocol specification in 2018. It is a new transport for the same protocol data units, not a change to them. Modbus serial (RTU and ASCII) has no security mechanism, and SunSpec models, which run on top of Modbus, inherit whatever the transport provides.
+
+**Security mechanisms.**
+
+- **TLS on a separate port.** Modbus/TCP Security runs on TCP port 802, with TLS 1.2 or later.
+- **Mutual authentication.** Both client and server present X.509v3 certificates.
+- **A role in the certificate.** The client's certificate can carry a role in a dedicated extension. The server can use that role to decide which function codes and which addresses a client may use.
+
+**Limitations and trade-offs.**
+
+- **Authorization is up to the device.** The specification defines how a role is carried, not what any role may do. Two devices with the same role names can enforce entirely different rules, or none.
+- **Port 502 usually stays open.** A device that supports both transports, and still answers unprotected requests on port 502, gives an attacker a choice. Disabling the plain port is a configuration decision that many deployments skip.
+- **Adoption is limited.** Many Modbus devices, especially small and older ones, have no TLS support, and some never will. In practice, Modbus/TCP Security is often terminated at a gateway in front of devices that only speak plain Modbus.
+- **Serial has nothing.** Modbus RTU links are protected only by physical access to the wire.
+
+**Practical implications.** Where devices support it, use Modbus/TCP Security with distinct roles for monitoring and control, and close port 502. Where they do not, put the protection and the authorization at a gateway close to the device, and treat the segment behind it as trusted only because it is physically and logically isolated.
+
+## BACnet: a new datalink with a hub
+
+**Original trust model.** BACnet was standardised as ASHRAE 135 in 1995 for building automation. BACnet/IP runs over UDP port 47808, relies on broadcasts for discovery, and uses BACnet broadcast management devices (BBMDs) to carry broadcasts across subnets. Any device on the network can read and, depending on the device, write properties of any other.
+
+**Security evolution.** An earlier network security clause, added around 2010, saw little adoption. The approach that stuck is BACnet Secure Connect (BACnet/SC), defined in an addendum to ASHRAE 135 that went to public review in 2019. Instead of securing BACnet messages, it defines a new BACnet datalink, alongside Ethernet, MS/TP and BACnet/IP.
+
+**Security mechanisms.**
+
+- **TLS 1.3 over WebSockets.** BACnet/SC nodes connect over secure WebSockets with TLS 1.3, which crosses firewalls and IT networks the way web traffic does.
+- **Mutual certificate authentication.** Every node has a certificate, usually issued for the site, and authenticates every connection.
+- **A hub topology.** Nodes connect to a primary hub, with a failover hub for resilience, and the hub forwards messages between them. Nodes can also establish direct connections to each other.
+- **No IP broadcasts.** Broadcasts are distributed by the hub, which removes the broadcast domain that BACnet/IP relied on. Nodes are addressed with a 6-octet virtual MAC address.
+
+**Limitations and trade-offs.**
+
+- **The hub sees everything.** Each TLS connection ends at the hub, so hub-relayed messages are in the clear inside it. A compromised hub is inside every conversation that passes through it.
+- **Authenticated means allowed.** BACnet/SC authenticates nodes; it does not define which services an authenticated node may use. Every node with a valid site certificate can send any BACnet request to any other.
+- **Migration creates boundaries.** Sites mix BACnet/SC with BACnet/IP and MS/TP through routers. Each router connects a secured network to an unsecured one, and an unsecured device behind it is reachable through the router.
+- **Certificates per site.** Someone has to issue, install and renew certificates for every controller, which is new work for building integrators.
+
+**Practical implications.** Treat the hub as critical infrastructure: harden it, monitor it, and keep it on a trusted platform. Plan the boundary between BACnet/SC and legacy segments as carefully as a firewall, because that is what it is. Use device-level access controls where they exist to limit writes, since the datalink does not.
+
+## EtherNet/IP: securing configuration and I/O
+
+**Original trust model.** EtherNet/IP carries the Common Industrial Protocol (CIP) over standard Ethernet: explicit messages over TCP for configuration and diagnostics, and implicit I/O over UDP for cyclic process data. Like the fieldbuses it replaced, it assumed that the plant network was trusted.
+
+**Security evolution.** ODVA added CIP Security as a set of profiles that devices can implement and that configuration tools can switch on. It has been extended over time with profiles for user authentication and for resource-constrained devices.
+
+**Security mechanisms.**
+
+- **TLS for explicit messages and DTLS for implicit I/O.** CIP Security protects both the TCP and the UDP side, including class 0 and class 1 I/O connections.
+- **Device authentication** with X.509 certificates or pre-shared keys.
+- **Integrity, with confidentiality as an option.** The base profile authenticates and protects integrity; a confidentiality profile adds encryption.
+- **User authentication.** A CIP user authentication profile, based on OpenID Connect, lets a device know the user behind an explicit request, not only the tool.
+- **Profiles for small devices**, and a pull model in which devices obtain their configuration and certificates from a server.
+
+**Limitations and trade-offs.**
+
+- **Mixed installed base.** A line with secured and unsecured devices needs a policy for which connections may stay plain, and plain ones remain a way in.
+- **I/O timing.** DTLS adds processing to every cyclic packet. That is manageable on modern devices with common RPIs and harder on small devices at fast update rates.
+- **Point to point, then intermediaries.** The channel protects a connection between an originator and a target. Proxies that add CIP Security in front of legacy devices are a common migration path, and each one terminates the protection.
+- **Configuration is part of the security.** Which profiles are enabled, which certificates are trusted and which connections may be unsecured are decided in engineering tools and must be managed as such.
+
+**Practical implications.** Enable CIP Security per zone, starting with connections from engineering workstations and from outside the cell. Use user authentication for configuration changes, so that a device knows who changed it. Track which devices fall back to unsecured connections, because they define the real boundary.
+
+## Sparkplug B: security from the broker
+
+**Original trust model.** Sparkplug B defines topics, payloads and state management for industrial data over MQTT: edge nodes publish birth, data and death messages, and host applications consume them and send commands. Sparkplug 3.0 is also published as ISO/IEC 20237:2023. All communication goes through an MQTT broker.
+
+**Security evolution.** Sparkplug did not define its own security. Its specification has a security chapter that is explicitly non-normative guidance: use TLS to the broker, authenticate clients, and restrict which topics each client may publish and subscribe to.
+
+**Security mechanisms.**
+
+- **TLS between each client and the broker**, usually on MQTT's TLS port 8883, with server authentication and optionally client certificates.
+- **MQTT client authentication** with user names and passwords or certificates.
+- **Topic access lists in the broker.** An edge node can be limited to publishing under its own topics, and only authorised host applications can publish commands.
+
+Birth and death certificates in Sparkplug are about state, not cryptography: they tell a host which metrics an edge node publishes and whether it is online. They are not certificates in the X.509 sense and prove nothing about the sender.
+
+**Limitations and trade-offs.**
+
+- **The broker is the trust anchor.** Every connection ends at the broker, which sees every metric and every command. Its configuration is the security policy of the whole system.
+- **Payloads are not signed.** A host application cannot verify which edge node produced a message beyond trusting that the broker enforced its access lists.
+- **Commands are topics.** Any client allowed to publish to an edge node's command topic can command it. Authorization is exactly as fine-grained as the topic access lists.
+- **Guidance, not requirements.** Because the security chapter is non-normative, two Sparkplug-compliant systems can have very different security.
+
+**Practical implications.** Give every edge node and host application its own credentials, and restrict publish rights on command topics to the hosts that need them. Treat the broker, and any bridge between brokers, with the same care as a SCADA server. Log command publications with the client identity, because the payload will not say who sent it.
+
+## Comparison
+
+All four protocols secure the conversation without changing what is said. They differ in where the conversation ends and what is decided about it.
+
+- **Where the channel ends.** At the device for Modbus/TCP Security and CIP Security; at the hub for BACnet/SC, unless nodes connect directly; at the broker for Sparkplug B.
+- **What is authenticated.** Devices in all four; users in CIP Security's user authentication profile; MQTT clients in Sparkplug B.
+- **Who decides what is allowed.** The device, based on a certificate role, in Modbus/TCP Security; the device, outside the datalink's scope, in BACnet/SC; device and configuration policy in CIP Security; the broker's topic access lists in Sparkplug B.
+- **What happens to legacy devices.** Gateways, routers and proxies bridge them, and each bridge is a point where protection ends.
+
+<Callout title="The shared insight">
+A protected transport answers "who is on the other end of this connection?" well, and says nothing about whether a particular request should be carried out. The application messages are as permissive as they always were. Authorization, and the trustworthiness of hubs, brokers and gateways, decide the security that is left.
+</Callout>
+
+## What this means for software architecture
+
+**Treat the insecure path as part of the attack surface.** Port 502 next to port 802, BACnet/IP next to BACnet/SC, unsecured CIP connections next to secured ones: as long as both exist, the weaker one is the boundary.
+
+**Put authorization where the protocol leaves it open.** If the device does not enforce roles, the gateway, the client software or the broker has to. Monitoring clients should not hold credentials that can write.
+
+**Harden the intermediaries.** Hubs, brokers and protocol gateways terminate every channel that passes through them. They need the same care as the most critical device behind them.
+
+**Keep certificates manageable.** All four approaches depend on certificates or client credentials across many devices. Issuance, renewal and revocation are part of the design.
+
+The <SeriesLink to="industrial-security-protected-messages">next spotlight</SeriesLink> looks at protocols that protect individual messages, for the cases where a channel cannot reach: serial links, multicast and the substation.
+
+*Same messages. New envelope. The decisions inside are still yours.*
