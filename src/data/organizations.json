@@ -1032,6 +1032,167 @@
 		]
 	},
 	{
+		"id": "etg",
+		"name": "EtherCAT Technology Group",
+		"acronym": "ETG",
+		"kind": "industry-alliance",
+		"summary": "Maintains EtherCAT and its mailbox protocols, ADS over EtherCAT (AoE) among them, with free membership, a conformance test tool and plugfests.",
+		"description": "The EtherCAT Technology Group, active since 2003, maintains EtherCAT, the industrial Ethernet that Beckhoff introduced, together with Safety over EtherCAT and the EtherCAT mailbox protocols. One of them is ADS over EtherCAT (AoE), specified in the EtherCAT Protocol Enhancements (ETG.1020), which carries ADS requests to EtherCAT devices. ADS itself, the TwinCAT protocol over TCP, is Beckhoff's own and documented by Beckhoff, not by ETG. EtherCAT and Safety over EtherCAT are IEC standards in IEC 61158 and IEC 61784, and ETG is an official IEC partner. Membership is open to device makers and users and free of charge. A Technical Advisory Board approves the official Conformance Test Tool, a Conformance Certificate follows a successful test at an accredited test lab, and plugfests run in Europe, Asia and America several times a year.",
+		"website": "https://www.ethercat.org/",
+		"region": "global",
+		"domains": [
+			"industrial"
+		],
+		"protocols": [
+			"ads"
+		],
+		"standards": [
+			{
+				"name": "EtherCAT specification (ETG.1000) and EtherCAT Protocol Enhancements (ETG.1020), which specify ADS over EtherCAT (AoE)",
+				"role": "maintains"
+			},
+			{
+				"name": "EtherCAT Conformance Certificate",
+				"role": "certifies",
+				"note": "Granted after a successful test at an accredited test lab."
+			},
+			{
+				"name": "EtherCAT plugfests in Europe, Asia and America",
+				"role": "tests"
+			}
+		],
+		"access": {
+			"specifications": {
+				"answer": "partial",
+				"detail": "Most parts of the EtherCAT specification are marked members only for download; membership itself is free. ADS over TCP is documented publicly by Beckhoff, not by ETG.",
+				"source": "https://www.ethercat.org/en/downloads/downloads_A02E436C7A97479F9261FDFA8A6D71E5.htm",
+				"verifiedAt": "2026-12-30"
+			},
+			"community": {
+				"answer": "partial",
+				"detail": "Membership is open to device makers and users; the developers forum, specifications and implementation guides are member benefits.",
+				"source": "https://ethercat.org/en/membership_benefits.html",
+				"verifiedAt": "2026-12-30"
+			},
+			"individualFree": {
+				"answer": "unknown",
+				"detail": "Membership is described as open to companies; we found no statement on individual membership."
+			},
+			"organizationFree": {
+				"answer": "yes",
+				"detail": "Membership is free of charge; ETG headquarters sends the requirements on application.",
+				"source": "https://ethercat.org/en/membership_application.html",
+				"verifiedAt": "2026-12-30"
+			},
+			"workingGroups": {
+				"answer": "no",
+				"detail": "Technical working groups are a member benefit; membership is free.",
+				"source": "https://ethercat.org/en/membership_benefits.html",
+				"verifiedAt": "2026-12-30"
+			},
+			"interopTesting": {
+				"answer": "unknown",
+				"detail": "Plugfests bring device developers together to test interoperability; we found no statement on whether non-members can attend."
+			},
+			"certification": {
+				"answer": "unknown",
+				"detail": "The Conformance Test Tool comes with membership and a certificate follows a test at an accredited test lab; we found no statement on certification without membership."
+			},
+			"openSource": {
+				"answer": "unknown",
+				"detail": "We found no open-source EtherCAT or AoE implementation hosted by ETG."
+			}
+		},
+		"memberships": [
+			{
+				"name": "Member",
+				"audience": "company",
+				"fee": {
+					"kind": "free"
+				},
+				"eligibility": "Device makers and users of EtherCAT; ETG headquarters sends the requirements on application.",
+				"workingGroups": "yes",
+				"note": "Specifications, implementation guides, the developers forum, the Conformance Test Tool and working groups.",
+				"source": "https://ethercat.org/en/membership_benefits.html"
+			}
+		],
+		"programs": [
+			{
+				"kind": "test-tool",
+				"name": "EtherCAT Conformance Test Tool",
+				"detail": "The official tool manufacturers test every EtherCAT device with before release; the Technical Advisory Board approves it and releases new versions.",
+				"openToNonMembers": "unknown",
+				"source": "https://www.ethercat.org/en/tech_group.html"
+			},
+			{
+				"kind": "certification",
+				"name": "EtherCAT Conformance Certificate",
+				"detail": "Granted only after a successful test at an accredited test lab.",
+				"openToNonMembers": "unknown",
+				"source": "https://www.ethercat.org/en/tech_group.html"
+			},
+			{
+				"kind": "plugfest",
+				"name": "EtherCAT plugfests",
+				"detail": "Several a year in Europe, Asia and America, where device developers test interoperability.",
+				"openToNonMembers": "unknown",
+				"source": "https://www.ethercat.org/en/tech_group.html"
+			}
+		],
+		"openSource": [],
+		"documents": [
+			{
+				"label": "EtherCAT specification downloads",
+				"url": "https://www.ethercat.org/en/downloads/downloads_A02E436C7A97479F9261FDFA8A6D71E5.htm"
+			},
+			{
+				"label": "ADS over EtherCAT (AoE) in the Beckhoff Information System",
+				"url": "https://infosys.beckhoff.com/content/1033/eap/1521731467.html"
+			}
+		],
+		"relatedProjects": [
+			"go-ads",
+			"adsctl",
+			"ads-interop"
+		],
+		"related": [
+			{
+				"id": "iec",
+				"relation": "EtherCAT and Safety over EtherCAT are IEC standards in IEC 61158 and IEC 61784; ETG is an official IEC partner."
+			}
+		],
+		"sources": [
+			{
+				"label": "EtherCAT Technology Group",
+				"url": "https://www.ethercat.org/en/tech_group.html"
+			},
+			{
+				"label": "Membership benefits",
+				"url": "https://ethercat.org/en/membership_benefits.html"
+			},
+			{
+				"label": "Membership application",
+				"url": "https://ethercat.org/en/membership_application.html"
+			},
+			{
+				"label": "EtherCAT specification downloads",
+				"url": "https://www.ethercat.org/en/downloads/downloads_A02E436C7A97479F9261FDFA8A6D71E5.htm"
+			},
+			{
+				"label": "ADS over EtherCAT (AoE)",
+				"url": "https://infosys.beckhoff.com/content/1033/eap/1521731467.html"
+			}
+		],
+		"verifiedAt": "2026-12-30",
+		"detail": true,
+		"insights": [
+			"ADS is unusual in this directory: Beckhoff defines and documents it publicly, so no membership or fee stands between a developer and ADS over TCP. ETG enters only where ADS runs inside EtherCAT as AoE, which OT Fabric does not implement.",
+			"There is no certification for ADS clients or servers. go-ads is tested through ads-interop against Beckhoff's own AdsLib and .NET packages and against six independent stacks, and makes no conformance claim.",
+			"Free membership makes the EtherCAT specifications easier to reach than those of most fieldbus organizations, but they stay members only."
+		]
+	},
+
+	{
 		"id": "openadr-alliance",
 		"name": "OpenADR Alliance",
 		"kind": "industry-alliance",

@@ -1,0 +1,91 @@
+---
+title: Testing and interop
+description: Test ADS code against Beckhoff's .NET packages and AdsLib, ads-rs, ads-client, ads-async, Apache PLC4X, pyads and aioads with ads-interop, test your own stack against OT Fabric's go-ads image, and see what go-ads and adsctl have and have not been validated against, including sum commands, files, services of the system, Secure ADS and ADS over MQTT.
+sidebar:
+  label: Testing and interop
+  order: 3
+---
+
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+Two kinds of OT Fabric repositories share the testing of ADS. [ads-interop](/projects/ads-interop/) owns the reference implementations: adapters around independent ADS stacks behind one container contract, pinned by version and digest, with a matrix that runs every client against every server. It holds third-party stacks only and depends on no system under test. [go-ads](/projects/go-ads/) and [adsctl](/projects/adsctl/) are consumers: they run their own tests against the same images, on linux/amd64 and linux/arm64, for every pull request that changes code and every night.
+
+<Aside type="note" title="Interoperability, not a TwinCAT test">
+No TwinCAT runtime and no Beckhoff device has been tested yet: a TwinCAT runtime is not redistributable, so it stays an external peer. What TwinCAT itself does is checked only against recordings that others made of real devices, such as a CX1020 with TwinCAT 2.11 and controllers with TwinCAT 3, which is evidence for the format of the messages and not for how a live device behaves with go-ads. There is no certification for ADS, and the projects claim no conformance.
+</Aside>
+
+## ads-interop
+
+ads-interop v0.14.0 (container contract 1.12) packages these implementations. Every image is public, for linux/amd64 and linux/arm64, and every licence allows redistribution:
+
+| Adapter | Implementation | Version | Roles |
+|---|---|---|---|
+| `beckhoff-dotnet` | Beckhoff.TwinCAT.Ads and its server, system server and TCP router packages (.NET) | 8.0.123 | server, client |
+| `adslib` | Beckhoff AdsLib (C++), built from source with its `adstool` | 125 commits after v113.0.33 | client |
+| `ads-rs` | the ads crate (Rust) | 0.4.4 | server for sum commands and UDP, client |
+| `ads-client` | ads-client (Node.js) | 2.2.0 | client |
+| `ads-async` | ads-async (Python, SLAC) | 0.3.1 | server, client |
+| `plc4x` | Apache PLC4X, plc4j-driver-ads (Java) | 1.0.0 | client |
+| `pyads` | pyads (Python): its client is a binding of AdsLib, its server is its own | 3.6.0 | server, client |
+| `aioads` | aioads (Python) | 0.1.0 | client, over TCP and MQTT |
+| `beckhoff-dotnet-mqtt` | Beckhoff's .NET packages, the last version with ADS over MQTT | 7.0.172 | server, client, over MQTT only |
+
+```sh
+export VERSION=v0.14.0
+docker compose run --rm client state
+docker compose run --rm client read --symbol Main.int1 --length 2
+CLIENT=ads-rs docker compose run --rm client symbols
+SERVER=ads-async docker compose run --rm client state
+```
+
+Test suites pull by digest; each release's notes and `manifest.json` have the digests with the upstream versions.
+
+### The matrix
+
+`make matrix` runs 312 cases for each of the 32 pairs of 8 client adapters and 4 server adapters: 9,984 cases. Among themselves the references give **2,727 passed, 763 documented differences, 3,200 unsupported, 3,294 not tested, 0 failed and 0 infrastructure errors**. Of the 3,490 cases that were exercised, 78.14 % passed without a documented difference. A known difference is between two references and never counts as a pass.
+
+ads-interop counts three things, each by its own rule, and never adds them up:
+
+| Measurement | Counting rule | Result |
+|---|---|---|
+| Interoperability test results | Every executed adapter pair | 32 pairs, 312 cases each |
+| Independent protocol engines | Each distinct engine once per role | 7 client engines, 4 server engines |
+| Independent verification | Pairs of genuinely different engines | 25 engine pairs in 29 adapter pairs; 3 adapter pairs have the same engine on both sides |
+
+The client of pyads is a binding of AdsLib, so pyads and adslib are one client engine and no two witnesses; the server of pyads is an engine of its own. Wrappers and versions that share an engine are all run and their results kept, because a binding can fail where its engine does not, but they count once where independent verification is counted.
+
+Separate suites cover **Secure ADS** (`make secure`, with Beckhoff's .NET router and AdsLib, by shared CA and by fingerprint) and **ADS over MQTT** (`make mqtt`, with Beckhoff's .NET packages 7.0.172 and aioads). The [functionality matrix](https://github.com/otfabric/ads-interop/blob/main/docs/FUNCTIONALITY.md) lists 209 ADS features, which library has each, and which ones two different engines agree on.
+
+## OT Fabric's own stack as an image
+
+`ghcr.io/otfabric/ads-interop-otfabric` is go-ads behind the same contract, as client and server, so you can test your stack against ours the way we test ours against yours. It is **not an independent implementation** and not part of an ads-interop release: its tags are go-ads versions plus `latest`, it is not in `manifest.json`, and no result with it is in the reference tables. A run labels each of its results as internal (go-ads on every side) or independent (another engine on the other side). The image is for testing only: it answers every client with a route and uses a published test password.
+
+## What go-ads was tested against
+
+| Area | Result |
+|---|---|
+| Client against Beckhoff's .NET server | Device information and state, 15 symbols, 16 types, structures, arrays, enumerations and aliases read and written, every elementary type at both limits, Go types, WriteControl, notifications at 100 and 200 ms, a session that comes back after a lost connection, and method calls with mixed sizes, strings, structures, arrays and `VAR_IN_OUT` |
+| Sum commands | Sum read against ads-async and pyads, sum write against ads-rs and pyads, sum read-write and writes by handle against ads-rs; with Beckhoff's .NET server, which has none, `WithSingleRequests` |
+| Files on AMS port 10000 | AdsLib and ads-rs read, write, append, rename, list and delete at the go-ads server; go-ads against a .NET server with files and against ads-rs |
+| Services of the system | Beckhoff's `adstool` from AdsLib exports and imports the registry, reads licences, the real-time system, PCI and EtherCAT, runs DC diagnosis and starts programs at the go-ads server, with every line of output compared; ads-async subscribes to its logger |
+| Secure ADS | The go-ads client against Beckhoff's .NET router with a CA; the .NET client and AdsLib against the go-ads server, with a CA and with fingerprints; AdsLib's test target with TLS 1.2 and 1.3; wrong CAs, expired certificates, other fingerprints, names and NetIDs refused |
+| Local routers and forwarding | Programs registered at Beckhoff's .NET router and at the go-ads router, over TCP and a Unix socket; a go-ads router forwarding between all clients and servers of ads-interop |
+| ADS over MQTT | With Beckhoff's .NET packages 7.0.172 and aioads |
+| Recorded traffic | Replays of recordings from a CX1020 with TwinCAT 2.11, TwinCAT 3 controllers and other installations, against the client and the server |
+
+The references disagreed with go-ads, and with each other, in instructive ways. Beckhoff's .NET server sends notifications with a length field that other stacks do not expect: ads-rs drops them, and go-ads accepts them with `client.WithCompatibility(client.DotNetNotificationLength)`, while without it the samples are dropped and counted and the connection stays. The .NET client in turn leaves the reserved bytes out of its subscription requests, which the go-ads server accepts with `server.DotNetAddNotification`. ads-rs wants the handle in another place than Beckhoff when it releases handles in a sum write. pyads answers nothing when an item of a sum command does not exist, and its symbol entries are malformed. ads-async answers a whole sum read with an error when one item fails. Beckhoff's `adstool` prints a REG_DWORD with its bytes the other way round, compared with what its own import sends.
+
+### adsctl
+
+adsctl runs `info`, `state`, `control`, `symbols`, `read`, `write`, `watch`, `sum read`, `sum write`, `methods`, `call`, `request`, `discover`, `route list`, `route add-with-password`, the `file` commands, `system state`, `system description`, the `snapshot` commands and `serve` against the same images, with Secure ADS, ADS over MQTT and `--local-router` where the reference has them. Every client of ads-interop reads and writes symbols of `adsctl serve`, is refused a write to a read-only symbol, reads a structure and a member by name, and reaches a second device behind the same address. Every other command is tested with simulated devices only.
+
+## Not validated yet
+
+- A TwinCAT runtime or a Beckhoff device, and so a TwinCAT router with Secure ADS. A TwinCAT 3.1.4026 router with default settings needs TLS 1.3 switched on before go-ads can connect.
+- A login with Secure ADS against an independent server: none that accepts one is known.
+- The client side of most services of the system, which only the go-ads server and recorded answers have; and ADS over a serial line, which no other implementation has.
+- Removing a route over UDP, pre-shared keys for Secure ADS, and ADS over EtherCAT on the wire.
+
+[INTEROPERABILITY.md](https://github.com/otfabric/go-ads/blob/main/INTEROPERABILITY.md), [FEATURE-STATUS.md](https://github.com/otfabric/go-ads/blob/main/docs/FEATURE-STATUS.md) and [LIMITATIONS.md](https://github.com/otfabric/go-ads/blob/main/LIMITATIONS.md) in the repository have every result and its evidence class.
+
+<LinkCard title="ADS overview" description="How ADS works: NetIDs, routes, symbols, notifications and Secure ADS." href="/docs/protocols/ads/" />

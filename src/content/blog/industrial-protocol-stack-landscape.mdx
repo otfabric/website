@@ -1,8 +1,8 @@
 ---
 title: The industrial protocol stack landscape
-description: Who implements Modbus, OPC UA, BACnet, IEC 101, 102, 103 and 104, IEC 61850, Siemens S7, OpenADR, OCPP, DNP3, IEEE 2030.5, EtherNet/IP, PROFINET, CAN bus, CANopen, KNX and the Sparkplug B profile? 302 open-source and commercial stacks, verified against their own release channels, and an interactive map to explore them.
+description: Who implements Modbus, OPC UA, BACnet, IEC 101, 102, 103 and 104, IEC 61850, Siemens S7, OpenADR, OCPP, DNP3, IEEE 2030.5, EtherNet/IP, PROFINET, CAN bus, CANopen, KNX, Beckhoff ADS and the Sparkplug B profile? 321 open-source and commercial stacks, verified against their own release channels, and an interactive map to explore them.
 date: 2026-10-18
-updated: 2026-11-12
+updated: 2026-12-30
 authors: [OT Fabric]
 tags: [ecosystem, research, open-source]
 featured: true
@@ -17,7 +17,7 @@ import Callout from '../../components/Callout.astro';
 
 Nobody connects a plant, a substation or a building with one library. Every integration leans on stacks written by other people: a C library in a gateway, a Python tool on a laptop, a Java server in a SCADA system, a vendor SDK inside a controller. OT Fabric only makes sense as part of that ecosystem, which is why each of our protocols ships with an interop suite that tests against the established implementations.
 
-So we mapped the ecosystem. This post is the research: eighteen protocols, one application profile on top of MQTT, 302 implementations, and what we learned checking every one of them against its own release channel. The interactive version lets you pick a protocol or a profile, filter by language, licence and activity, and jump straight to the source.
+So we mapped the ecosystem. This post is the research: nineteen protocols, one application profile on top of MQTT, 321 implementations, and what we learned checking every one of them against its own release channel. The interactive version lets you pick a protocol or a profile, filter by language, licence and activity, and jump straight to the source.
 
 <MapLink />
 
@@ -196,9 +196,17 @@ The commercial side is where most CANopen devices come from: emotas, port and Em
 
 Around them, the older libraries have gone quiet: knx-go for Go says it is no longer maintained, KNX.net for .NET and esp-knx-ip for the ESP8266 have not changed in years, and knx.js on npm last released in 2024. The newcomers are in Rust, knx-rs, knust and KNXyz, all from 2026. On the device side, thelsing's knx stack and its OpenKNX fork run on ESP32, RP2040 and other microcontrollers and are programmed with ETS, while certified commercial stacks such as TAPKO's KAIstack sit in most products. KNX Association publishes its own .NET Falcon SDK on NuGet, and had Cascoda build an open-source stack for KNX IoT, which is not KNXnet/IP and is not on the map. Calimero, knxd, xknx and KNXUltimate run in [knx-interop](https://github.com/otfabric/knx-interop), with a raw probe for malformed input.
 
+## ADS
+
+**A vendor protocol with an unusually open field.** ADS is the protocol of Beckhoff TwinCAT, the software that turns an industrial PC into a PLC, motion controller and EtherCAT master. Beckhoff defines and documents it itself rather than a standards body, and publishes the reference implementations: AdsLib in C++ under MIT, with its `adstool`, and the Beckhoff.TwinCAT.Ads packages for .NET, free on NuGet, which include a symbolic server and a TCP router. TwinCAT itself is the server and router every client meets in the field.
+
+<LandscapeTable protocol="ads" />
+
+The open clients are mature and many. pyads (Python, MIT) wraps AdsLib for its client and brings its own test server; ads-client (TypeScript, MIT) has symbols, types, sum commands and method calls, and drives node-red-contrib-ads-client; ads-rs (Rust) has a client and a small server with sum commands and file access; ads-async from SLAC (Python) has both roles on asyncio; Apache PLC4X carries ADS in Java and Go; aioads (Python) adds ADS over MQTT. Smaller and newer: RuneRoven's go-ads in Go, tcads and twincatads-rs in Rust, Beckhoff's AdsToJava, and the quiet node-ads, ads-server and libads. Servers, AMS routers, Secure ADS and the services of the system are rare outside Beckhoff's own code. ADS over EtherCAT is specified by the EtherCAT Technology Group and lives inside TwinCAT. Beckhoff's .NET packages and AdsLib run in [ads-interop](https://github.com/otfabric/ads-interop) with ads-rs, ads-client, ads-async, PLC4X, pyads and aioads.
+
 ## Sparkplug B, an application profile
 
-**A mature reference, a young independent field.** Sparkplug B is not a protocol of its own: it is a profile of MQTT that fixes a topic namespace, a Protobuf payload and session state, so that edge nodes and SCADA hosts from different vendors share one broker. The map keeps it apart from the fifteen protocols for that reason, as the first [application profile](/profiles/sparkplugb/). The specification, Eclipse Sparkplug 3.0.0, is free to implement and was adopted as ISO/IEC 20237:2023.
+**A mature reference, a young independent field.** Sparkplug B is not a protocol of its own: it is a profile of MQTT that fixes a topic namespace, a Protobuf payload and session state, so that edge nodes and SCADA hosts from different vendors share one broker. The map keeps it apart from the protocols for that reason, as the first [application profile](/profiles/sparkplugb/). The specification, Eclipse Sparkplug 3.0.0, is free to implement and was adopted as ISO/IEC 20237:2023.
 
 <LandscapeTable protocol="sparkplug-b" />
 
@@ -228,6 +236,7 @@ The commercial side looks different from the other protocols: few SDKs, and most
 | CAN bus (transport) | Very mature around Linux SocketCAN; CAN XL emerging | Very established, adapter vendors | Linux SocketCAN, can-utils, python-can, cantools, canmatrix |
 | CANopen (on CAN) | Mature, few complete open stacks; CANopen FD not yet open | Very established | CANopenNode, Lely CANopen, python canopen |
 | KNX | Mature on the IP side; device stacks mostly commercial | Very established, certification-driven | Calimero, knxd, xknx, KNXUltimate |
+| ADS | Broad open client field; servers and routers rare | Vendor-defined, established | Beckhoff AdsLib and .NET packages, pyads, ads-client, ads-rs |
 | Sparkplug B (profile over MQTT) | Mature reference, young independent field | Established around SCADA and brokers | Eclipse Tahu, SparkplugNet, pysparkplug, srad |
 
 These are judgements about maturity and visibility, not measured conformance, security or quality. Our interop suites are where we test behaviour; this map is where we record who is out there.

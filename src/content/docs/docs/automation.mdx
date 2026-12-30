@@ -127,7 +127,7 @@ sleep 1
 iec104ctl client interrogate --ip 127.0.0.1 --ca 1 --format json > station.json
 ```
 
-Other examples: `dnp3ctl server start`, `bacnetctl server run --listen 127.0.0.1`, `ocppctl server start`, `openadrctl vtn start`, `ieee20305ctl server start`, `ethernetipctl adapter`, `knxctl serve`, `opcuactl serve`, `sunspecctl serve`, `canopenctl simulate` and `modbusctl server replay` for a recorded Modbus device. For Modbus test suites with fault injection and assertions, [modbus-simulator](/projects/modbus-simulator/) is built for exactly that. For testing against independent implementations rather than our own, each protocol's [interop suite](/projects/#interop) runs reference stacks in containers.
+Other examples: `dnp3ctl server start`, `bacnetctl server run --listen 127.0.0.1`, `ocppctl server start`, `openadrctl vtn start`, `ieee20305ctl server start`, `ethernetipctl adapter`, `knxctl serve`, `adsctl serve`, `opcuactl serve`, `sunspecctl serve`, `canopenctl simulate` and `modbusctl server replay` for a recorded Modbus device. For Modbus test suites with fault injection and assertions, [modbus-simulator](/projects/modbus-simulator/) is built for exactly that. For testing against independent implementations rather than our own, each protocol's [interop suite](/projects/#interop) runs reference stacks in containers.
 
 <Aside type="caution" title="Use on equipment you are authorized to test">
 A pipeline that talks to real equipment sends real requests. Keep automated jobs on simulators and test benches, and keep commands that change a device behind the confirmation flags the tools require, such as `--yes` or `--dangerous`.

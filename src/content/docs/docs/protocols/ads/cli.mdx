@@ -1,0 +1,182 @@
+---
+title: adsctl
+description: Installing and using adsctl, the Beckhoff ADS command-line tool to find TwinCAT devices and manage their routes, read their state, symbols and memory, read, write and watch variables, call PLC methods, use files, the registry, EtherCAT and the NC, save and restore persistent data and boot projects, explain recordings, and simulate a device, with Secure ADS, MQTT and serial lines.
+sidebar:
+  label: adsctl
+  order: 2
+---
+
+import InstallTool from '../../../../../components/docs/InstallTool.astro';
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+[adsctl](https://github.com/otfabric/adsctl) is a command-line tool for ADS, the protocol of Beckhoff TwinCAT devices, built on [go-ads](/docs/protocols/ads/library/). It reads the state and the symbols of a device, reads, writes and watches variables, calls methods, finds devices, manages their routes and files, backs up persistent data and boot projects, and simulates a device. It is one static binary that needs no TwinCAT installation, and output is text or JSON with stable exit codes. This page follows v0.23.1, built on go-ads v0.29.0; the full reference is [docs/commands.md](https://github.com/otfabric/adsctl/blob/main/docs/commands.md).
+
+## Install
+
+<InstallTool tool="adsctl" />
+
+Shell completion: `adsctl completion bash|zsh|fish|powershell`.
+
+## Before you connect
+
+- **Two addresses.** `--host` (`-H`, or `ADSCTL_HOST`) is the TCP address of the AMS router, port 48898 by default. `--target` (`-t`, or `ADSCTL_TARGET`) is the AMS address of the device behind it, a NetID and a port; without a port, adsctl uses 851, the first PLC runtime of TwinCAT 3.
+- **A route.** A TwinCAT router answers only clients it has a route for. adsctl's own NetID is the local IPv4 address followed by `.1.1`, or `--source`. Add the route on the device, or let `adsctl route add-with-password` do it.
+- **One connection for each IP address.** A TwinCAT router keeps one connection per IP address, so running adsctl on a machine with its own TwinCAT router, or twice at once, can break the other connection. On the machine of a router, `--local-router` registers at it instead.
+- **No protection.** Plain ADS has no encryption and no authentication; use it on protected networks only, or use Secure ADS.
+
+```sh
+export ADSCTL_HOST=192.0.2.10 ADSCTL_TARGET=192.0.2.10.1.1:851
+adsctl discover          # the TwinCAT devices on this network, with their NetIDs
+adsctl info              # name, version and state
+adsctl doctor 192.0.2.10 # walks the way to a device step by step and says what is wrong
+```
+
+## Nothing changes without `--yes`
+
+Every command that can change a device sends nothing without `--yes`, and nothing with a password in clear without `--insecure-send-password-in-clear`. adsctl never repeats a request. After a failed write, the error says whether the change was **not sent**, **refused**, **accepted** or **possibly made**; after a failed `call` it never says refused, because no answer proves that a method did not run. A read by index group and offset can have side effects on some vendor-defined index groups; a read by name cannot.
+
+<Aside type="caution">
+Writes, `call`, `control`, `system restart` and `shutdown`, `ethercat set-state` and `axis` commands act on a running machine. Try them against `adsctl serve` first.
+</Aside>
+
+## Symbols and values
+
+```sh
+adsctl symbols motor                      # symbols with "motor" in their name: type, size, address, flags
+adsctl symbols 'Main.*.speed'             # by a pattern, members and elements too
+adsctl memory                             # sizes of %M, inputs, outputs, retain and data
+
+adsctl read Main.counter Main.speed       # values by name
+adsctl read 'Main.list[1..4]'             # a part of an array
+adsctl read Main.motor                    # a structure: {"on": true, "speed": 21.5, "state": "Running"}
+adsctl read %MW10 %IX2.7                  # PLC addresses
+adsctl read --group 0x4020 --offset 0 --type INT
+
+adsctl write Main.setpoint 21.5 --yes
+adsctl write Main.motor '{"speed": 30}' --members --yes   # some members of a structure
+adsctl sum read Main.a Main.b Main.c                      # several values in one request
+adsctl sum write Main.a=1 Main.b=2.5 --yes
+```
+
+Structures and arrays are JSON that `write` takes back; dates and times are PLC literals such as `T#1h30m` and `DT#2026-12-31-15:36:55`; enumerations are their names. For anything that is not elementary, adsctl reads the device's type table, and it notices an online change of the program: a value is never shown or written with the types of another program, as far as the device tells.
+
+## Watch
+
+```sh
+adsctl watch Main.counter                          # a line for every change, 100 ms cycle
+adsctl watch Main.speed --cyclic --cycle 50ms      # every cycle, not only changes
+adsctl watch Main.counter --reconnect              # also after a lost connection, with each gap
+adsctl watch Main.counter --fail-on-gap --fail-on-overflow   # for when every sample matters
+adsctl state --watch                               # each change between Run, Stop and Config
+```
+
+When adsctl cannot keep up, the oldest samples are dropped and the next line says how many. With `--reconnect` a lost connection prints a **gap** for each symbol, with the time of the last sample before it, and the summary counts what was lost over all connections.
+
+## Methods
+
+```sh
+adsctl methods Main.pump                         # which methods can be called
+adsctl call 'Main.pump#Start' speed=21.5 --yes   # call once, print the return value and outputs
+```
+
+## Find devices and manage routes
+
+```sh
+adsctl discover                                  # broadcast on UDP 48899
+adsctl discover 192.0.2.10                       # ask one device, also across routers
+adsctl route list                                # the clients the device answers
+adsctl route add-with-password 192.0.2.10 --user Administrator --insecure-send-password-in-clear --yes
+adsctl route add-secure 192.0.2.10 -t 192.0.2.10.1.1 --user Administrator --tls-cert me.pem --tls-fingerprint "$FP" --yes
+```
+
+`route add-with-password` sends the user name and password in clear, once, to one device, and reads the password from a file, stdin or the terminal, never from a flag. `route add-secure` logs in over Secure ADS after comparing the router's fingerprint.
+
+## Files, snapshots and boot projects
+
+```sh
+adsctl file list 'C:\Recipes\*'
+adsctl file read 'C:\Recipes\7.xml' 7.xml
+adsctl file write 'C:\Recipes\8.xml' 8.xml --yes     # writes, then reads back to compare
+
+adsctl snapshot save before.json                     # persistent variables, value and type of each
+adsctl snapshot diff before.json after.json          # offline
+adsctl snapshot validate before.json                 # what a restore would write and needs
+adsctl snapshot restore before.json --yes            # after a backup, then verified
+
+adsctl project backup machine.zip                    # the boot project, with checksums
+adsctl project validate machine.zip
+adsctl project restore machine.zip --yes
+```
+
+A snapshot is not a backup of the PLC project, and its values are not from one moment. `validate` names each variable the new program has otherwise, so a download can be followed by a restore of what still fits.
+
+## System, EtherCAT and the NC
+
+The services of the system go to AMS port 10000 and the other system ports:
+
+```sh
+adsctl system info                       # name, platform, project, version and clock
+adsctl system description                # hardware and system, as XML
+adsctl registry export 'HKLM\SOFTWARE\Example' > example.reg
+adsctl license list
+adsctl realtime status                   # load, cores and latency
+adsctl log watch                         # the messages of the TwinCAT logger
+adsctl ethercat masters
+adsctl ethercat slaves                   # states and identity of each slave
+adsctl ethercat coe read 1001 0x1018:1 --type UDINT  # an object of a slave
+adsctl axis list                         # NC axes
+```
+
+[docs/adstool.md](https://github.com/otfabric/adsctl/blob/main/docs/adstool.md) maps each command of Beckhoff's `adstool` to adsctl's. `adsctl capture summary` and `capture list` explain a recording of ADS traffic offline: who asked what, how long it took, and what failed.
+
+## Secure ADS, MQTT and serial lines
+
+```sh
+adsctl fingerprint 192.0.2.10                                     # the router's certificate fingerprint, over UDP
+adsctl info --tls-cert me.pem --tls-fingerprint "$FP"             # Secure ADS on TCP 8016
+adsctl info --mqtt broker.example --mqtt-network Line1 --mqtt-ca ca.pem --source 192.0.2.30.1.1 -t 192.0.2.10.1.1
+adsctl state --serial /dev/ttyUSB0 --source 192.0.2.30.1.1 -t 192.0.2.10.1.1
+```
+
+Secure ADS takes the router's fingerprint or a CA, never the operating system's CAs. It was tested with Beckhoff's .NET router, not with a TwinCAT router: a TwinCAT 3.1.4026 router needs TLS 1.3 switched on first ([troubleshooting](https://github.com/otfabric/adsctl/blob/main/docs/troubleshooting.md)).
+
+## A simulated device
+
+```sh
+# Terminal 1
+adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --symbol Main.counter:INT:rw=5 --symbol 'Main.name:STRING(20)=pump'
+
+# Terminal 2
+export ADSCTL_HOST=127.0.0.1 ADSCTL_TARGET=127.0.0.1.1.1
+adsctl symbols
+adsctl write Main.counter 6 --yes
+adsctl read Main.counter Main.name
+
+# The types and symbols of your own TwinCAT project, from its .tmc file
+adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --project Plc.tmc --project-writable
+```
+
+`serve` lets in only clients with a route, listens on loopback unless told otherwise, and can answer discovery, run Secure ADS, be a station at an MQTT broker, serve several devices behind one address and pass requests on to real ones by rules. [docs/serve.md](https://github.com/otfabric/adsctl/blob/main/docs/serve.md) has the configuration file.
+
+## Output and exit codes
+
+`--format text|json` (or `ADSCTL_FORMAT`). Errors are an `error:` line on stderr, often with a `hint:` line that tells apart an unreachable router, a missing route, a wrong NetID, a wrong port and a wrong symbol; with `--format json` they are a JSON document on stdout.
+
+| Code | Meaning |
+|---|---|
+| 0 | Success; `watch` without `--count` and `serve` also end with 0 at Ctrl-C |
+| 1 | Findings: `state --is` found another state, a `diff` found differences, a `validate` found what stops a restore |
+| 2 | Usage, or `--yes` or `--insecure-send-password-in-clear` missing: nothing was sent |
+| 3 | Invalid input: a value, an address or the configuration file |
+| 4 | Transport: no connection, or it was lost (often a missing route) |
+| 5 | Timeout: no answer in time; for a change the outcome is unknown |
+| 6 | Protocol: the device answered with an error, or the program changed (`stale_types`) |
+| 7 | Partial: some symbols, items or files failed, or `watch` lost samples with `--fail-on-overflow` or `--fail-on-gap` |
+| 8 | Unsupported by the device or by adsctl |
+| 9 | Permission: the device denied access, or its router refused the certificate |
+| 10 | Output or internal error |
+| 130 | Interrupted before a result |
+
+The exit code says why a command failed, never what happened to a change: the `outcome` does. The full tables and the JSON shapes: [exitcodes.md](https://github.com/otfabric/adsctl/blob/main/docs/exitcodes.md) and [json-output.md](https://github.com/otfabric/adsctl/blob/main/docs/json-output.md).
+
+<LinkCard title="Testing and interop" description="What adsctl and go-ads have been validated against." href="/docs/protocols/ads/testing/" />

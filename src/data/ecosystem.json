@@ -172,6 +172,15 @@
    "summary": "The building control standard of switches, dimmers, blinds, heating and presence detectors, maintained by KNX Association. The open field is unusually strong on the IP side: Calimero, knxd, xknx behind Home Assistant and KNXUltimate behind Node-RED are mature and independent, and thelsing's knx stack with its OpenKNX fork runs on devices. Rust newcomers are arriving; most commercial work is in certified device stacks and KNX Association's own tools."
   },
   {
+   "id": "ads",
+   "name": "ADS",
+   "standard": "Beckhoff ADS and AMS (Beckhoff Information System); ADS over EtherCAT in ETG.1020",
+   "focus": "Programs and TwinCAT controllers: symbols and types, reads and writes by name or address, sum commands, notifications, method calls, routes, files and the services of the system, Secure ADS over TLS and ADS over MQTT",
+   "maturity": "Mature vendor stack, broad open client field",
+   "commercial": "Vendor-defined, established",
+   "summary": "The protocol of Beckhoff TwinCAT, defined and documented by Beckhoff rather than a standards body. Beckhoff itself publishes the reference implementations, the C++ AdsLib under MIT and the .NET packages free of charge, and the open field is unusually broad for a vendor protocol: pyads, ads-client, ads-rs, ads-async and PLC4X are mature clients. Servers, routers, Secure ADS and the services of the system are rare outside Beckhoff's own code."
+  },
+  {
    "id": "sparkplug-b",
    "kind": "profile",
    "name": "Sparkplug B",
@@ -11506,6 +11515,697 @@
    ],
    "protocol": "knx",
    "verified": "2026-10-30"
+  },
+  {
+   "stars": 0,
+   "sources": [
+    "https://github.com/otfabric/go-ads",
+    "https://proxy.golang.org/github.com/otfabric/go-ads/@latest"
+   ],
+   "verified": "2026-12-30",
+   "id": "otfabric-go-ads",
+   "name": "go-ads",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Go"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/otfabric/go-ads",
+   "repo": "otfabric/go-ads",
+   "historySince": "2026",
+   "lastCommit": "2026-12-30",
+   "release": {
+    "version": "v0.29.0",
+    "date": "2026-12-29",
+    "source": "Go module proxy",
+    "url": "https://proxy.golang.org/github.com/otfabric/go-ads/@v/v0.29.0.info"
+   },
+   "roles": [
+    "client",
+    "server",
+    "router"
+   ],
+   "capabilities": [
+    "Secure ADS",
+    "Sum commands",
+    "Method calls",
+    "ADS over MQTT",
+    "Serial line",
+    "Discovery and routes"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "emerging": true,
+   "otfabric": true,
+   "package": "https://pkg.go.dev/github.com/otfabric/go-ads",
+   "notes": "ADS and AMS in pure Go: a client with Go types, sum commands, notifications, reconnecting sessions and method calls, a server and router with simulated devices and forwarding, discovery and routes, files and the services of the system, snapshots, boot projects and recordings, Secure ADS, and ADS over MQTT and serial lines as separate modules. Tested in both directions against Beckhoff's .NET packages and AdsLib, ads-rs, ads-client, ads-async, aioads, PLC4X and pyads; not yet against a TwinCAT runtime."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/Beckhoff/ADS",
+    "https://github.com/otfabric/ads-interop/blob/main/versions.yaml"
+   ],
+   "verified": "2026-12-30",
+   "id": "beckhoff-adslib",
+   "name": "Beckhoff AdsLib",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "C++"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/Beckhoff/ADS",
+   "repo": "Beckhoff/ADS",
+   "historySince": "2015",
+   "lastCommit": "2026-12-20",
+   "release": {
+    "version": "113.0.39-1",
+    "date": "2026-12-20",
+    "source": "git tag",
+    "url": "https://github.com/Beckhoff/ADS/tree/113.0.39-1"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "Secure ADS",
+    "Services of the system",
+    "adstool CLI"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "notes": "Beckhoff's own open-source ADS client for Linux, macOS, Windows and TwinCAT/BSD, with a small AMS router for programs without TwinCAT, Secure ADS, and adstool, the command-line program for files, registry, licences, EtherCAT and more. pyads embeds it. ads-interop builds it from a commit after 113.0.33."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://www.nuget.org/packages/Beckhoff.TwinCAT.Ads",
+    "https://api.nuget.org/v3-flatcontainer/beckhoff.twincat.ads/index.json",
+    "https://www.nuget.org/packages/Beckhoff.TwinCAT.Ads.AdsOverMqtt"
+   ],
+   "verified": "2026-12-30",
+   "id": "beckhoff-twincat-ads-dotnet",
+   "name": "TwinCAT.Ads (.NET)",
+   "protocol": "ads",
+   "type": "commercial",
+   "languages": [
+    "C#"
+   ],
+   "license": "MIT (binaries)",
+   "url": "https://www.nuget.org/packages/Beckhoff.TwinCAT.Ads",
+   "release": {
+    "version": "8.0.123",
+    "date": "2026-12-22",
+    "source": "NuGet",
+    "url": "https://www.nuget.org/packages/Beckhoff.TwinCAT.Ads/8.0.123"
+   },
+   "roles": [
+    "client",
+    "server",
+    "router"
+   ],
+   "capabilities": [
+    "Secure ADS",
+    "Symbolic server",
+    "TCP router",
+    "ADS over MQTT (7.x)"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "n/a",
+   "package": "https://www.nuget.org/packages/Beckhoff.TwinCAT.Ads",
+   "notes": "Beckhoff's .NET packages for ADS clients, with packages for a symbolic server, a system server and a TCP router that runs without TwinCAT. Free of charge and shipped with an MIT licence file, but the source is not published. ADS over MQTT was in the 7.x line, last as Beckhoff.TwinCAT.Ads.AdsOverMqtt 7.0.172."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://www.beckhoff.com/en-us/products/automation/twincat/twincat-3-build-4026/",
+    "https://infosys.beckhoff.com/content/1033/tc3_ads_intro/index.html"
+   ],
+   "verified": "2026-12-30",
+   "id": "beckhoff-twincat3",
+   "name": "Beckhoff TwinCAT 3",
+   "protocol": "ads",
+   "type": "commercial",
+   "languages": [
+    "IEC 61131-3",
+    "C++"
+   ],
+   "license": "Commercial",
+   "url": "https://www.beckhoff.com/en-us/products/automation/twincat/twincat-3-build-4026/",
+   "release": {
+    "version": "3.1 Build 4026",
+    "source": "Beckhoff",
+    "url": "https://www.beckhoff.com/en-us/products/automation/twincat/twincat-3-build-4026/"
+   },
+   "roles": [
+    "server",
+    "router"
+   ],
+   "capabilities": [
+    "Secure ADS",
+    "ADS over MQTT",
+    "AoE"
+   ],
+   "maintenance": "n/a",
+   "notes": "The TwinCAT runtime (XAR) and its AMS router: every PLC runtime, the NC, the I/O devices and the system service of a TwinCAT controller are ADS devices. The ADS DLL and other client libraries of TF6000 ship with it. Build 4026 is the current version of TwinCAT 3.1."
+  },
+  {
+   "stars": 326,
+   "sources": [
+    "https://github.com/stlehmann/pyads",
+    "https://pypi.org/pypi/pyads/json",
+    "https://github.com/otfabric/ads-interop/blob/main/versions.yaml"
+   ],
+   "verified": "2026-12-30",
+   "id": "pyads",
+   "name": "pyads",
+   "protocol": "ads",
+   "type": "derived",
+   "languages": [
+    "Python"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/stlehmann/pyads",
+   "repo": "stlehmann/pyads",
+   "forks": 117,
+   "starsAsOf": "2026-10-31",
+   "historySince": "2013",
+   "lastCommit": "2026-11-24",
+   "release": {
+    "version": "3.6.0",
+    "date": "2026-06-16",
+    "source": "PyPI",
+    "url": "https://pypi.org/project/pyads/3.6.0/"
+   },
+   "roles": [
+    "client",
+    "server"
+   ],
+   "capabilities": [
+    "Symbols",
+    "Notifications",
+    "Sum commands",
+    "Test server"
+   ],
+   "upstream": [
+    "beckhoff-adslib"
+   ],
+   "relation": "Python binding of AdsLib; its test server is its own",
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "package": "https://pypi.org/project/pyads/",
+   "notes": "The most used Python ADS library, the engine of Home Assistant's ADS integration. Its client calls Beckhoff's AdsLib, which the wheel bundles; its test server is written in Python and is an engine of its own."
+  },
+  {
+   "stars": 128,
+   "sources": [
+    "https://github.com/jisotalo/ads-client",
+    "https://registry.npmjs.org/ads-client"
+   ],
+   "verified": "2026-12-30",
+   "id": "ads-client-js",
+   "name": "ads-client",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "TypeScript"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/jisotalo/ads-client",
+   "repo": "jisotalo/ads-client",
+   "forks": 22,
+   "starsAsOf": "2026-12-10",
+   "historySince": "2020",
+   "lastCommit": "2026-10-10",
+   "release": {
+    "version": "2.2.0",
+    "date": "2025-12-27",
+    "source": "npm",
+    "url": "https://www.npmjs.com/package/ads-client/v/2.2.0"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "Symbols and types",
+    "Sum commands",
+    "Notifications",
+    "Method calls"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "package": "https://www.npmjs.com/package/ads-client",
+   "notes": "Unofficial ADS client for Node.js with automatic conversion of structures, arrays and enumerations, subscriptions and RPC method calls; the engine of node-red-contrib-ads-client."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/jisotalo/node-red-contrib-ads-client",
+    "https://registry.npmjs.org/node-red-contrib-ads-client"
+   ],
+   "verified": "2026-12-30",
+   "id": "node-red-contrib-ads-client",
+   "name": "Node-RED ads-client",
+   "protocol": "ads",
+   "type": "derived",
+   "languages": [
+    "JavaScript"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/jisotalo/node-red-contrib-ads-client",
+   "repo": "jisotalo/node-red-contrib-ads-client",
+   "historySince": "2021",
+   "lastCommit": "2026-04-12",
+   "release": {
+    "version": "2.0.1",
+    "date": "2026-04-12",
+    "source": "npm",
+    "url": "https://www.npmjs.com/package/node-red-contrib-ads-client/v/2.0.1"
+   },
+   "roles": [
+    "client"
+   ],
+   "upstream": [
+    "ads-client-js"
+   ],
+   "relation": "Node-RED nodes on ads-client",
+   "maintenance": "active",
+   "package": "https://www.npmjs.com/package/node-red-contrib-ads-client",
+   "notes": "Node-RED nodes to read, write and subscribe to TwinCAT variables and call methods, built on ads-client."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/jisotalo/ads-server",
+    "https://registry.npmjs.org/ads-server",
+    "https://github.com/otfabric/ads-interop/blob/main/docs/ROADMAP.md"
+   ],
+   "verified": "2026-12-30",
+   "id": "ads-server-js",
+   "name": "ads-server",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "TypeScript"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/jisotalo/ads-server",
+   "repo": "jisotalo/ads-server",
+   "historySince": "2021",
+   "lastCommit": "2022-09-13",
+   "release": {
+    "version": "1.1.2",
+    "date": "2022-09-13",
+    "source": "npm",
+    "url": "https://www.npmjs.com/package/ads-server/v/1.1.2"
+   },
+   "roles": [
+    "server"
+   ],
+   "maintenance": "quiet",
+   "package": "https://www.npmjs.com/package/ads-server",
+   "notes": "An ADS server for Node.js that hands every request to the application, so a TwinCAT PLC can call into a Node.js program. ads-interop looked at it and did not add it, because the application would have to write the protocol behaviour under test."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/birkenfeld/ads-rs",
+    "https://index.crates.io/3/a/ads",
+    "https://github.com/otfabric/ads-interop/blob/main/versions.yaml"
+   ],
+   "verified": "2026-12-30",
+   "id": "ads-rs",
+   "name": "ads-rs",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Rust"
+   ],
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/birkenfeld/ads-rs",
+   "repo": "birkenfeld/ads-rs",
+   "historySince": "2018",
+   "lastCommit": "2026-07-01",
+   "release": {
+    "version": "0.4.4",
+    "source": "crates.io",
+    "url": "https://crates.io/crates/ads/0.4.4"
+   },
+   "roles": [
+    "client",
+    "server"
+   ],
+   "capabilities": [
+    "Sum commands",
+    "UDP discovery",
+    "Notifications",
+    "File access"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "package": "https://crates.io/crates/ads",
+   "notes": "The ads crate: a client with symbols, notifications, sum commands, files and UDP discovery and routes, and a test device in its sources that ads-interop runs as a server. Published on crates.io as ads."
+  },
+  {
+   "stars": 2,
+   "sources": [
+    "https://github.com/pcdshub/ads-async",
+    "https://pypi.org/pypi/ads-async/json"
+   ],
+   "verified": "2026-12-30",
+   "id": "ads-async",
+   "name": "ads-async",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Python"
+   ],
+   "license": "BSD-3-Clause (SLAC variant)",
+   "url": "https://github.com/pcdshub/ads-async",
+   "repo": "pcdshub/ads-async",
+   "forks": 3,
+   "starsAsOf": "2026-10-06",
+   "historySince": "2020",
+   "lastCommit": "2026-09-08",
+   "release": {
+    "version": "0.3.1",
+    "date": "2023-04-07",
+    "source": "PyPI",
+    "url": "https://pypi.org/project/ads-async/0.3.1/"
+   },
+   "roles": [
+    "client",
+    "server"
+   ],
+   "capabilities": [
+    "asyncio",
+    "Logger",
+    "Sum read"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "package": "https://pypi.org/project/ads-async/",
+   "notes": "Asynchronous Python ADS tools from SLAC's Photon Controls and Data Systems group, with a client and a server written in Python."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://pypi.org/pypi/aioads/json"
+   ],
+   "verified": "2026-12-30",
+   "id": "aioads",
+   "name": "aioads",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Python"
+   ],
+   "license": "MIT",
+   "url": "https://pypi.org/project/aioads/",
+   "release": {
+    "version": "0.1.0",
+    "date": "2026-11-16",
+    "source": "PyPI",
+    "url": "https://pypi.org/project/aioads/0.1.0/"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "asyncio",
+    "ADS over MQTT",
+    "Symbols and types",
+    "Notifications"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "emerging": true,
+   "package": "https://pypi.org/project/aioads/",
+   "notes": "An asynchronous Python client for ADS over TCP and over MQTT, with symbol and type tables and notifications. Published on PyPI without a public repository."
+  },
+  {
+   "stars": 1756,
+   "sources": [
+    "https://github.com/apache/plc4x",
+    "https://repo1.maven.org/maven2/org/apache/plc4x/plc4j-driver-ads/maven-metadata.xml",
+    "https://proxy.golang.org/github.com/apache/plc4x/plc4go/@latest"
+   ],
+   "verified": "2026-12-30",
+   "id": "plc4x-ads",
+   "name": "Apache PLC4X",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Java",
+    "Go"
+   ],
+   "license": "Apache-2.0",
+   "url": "https://github.com/apache/plc4x",
+   "repo": "apache/plc4x",
+   "forks": 510,
+   "starsAsOf": "2026-10-18",
+   "repoCreated": "2017-12-20",
+   "historySince": "2017",
+   "lastCommit": "2026-12-29",
+   "release": {
+    "version": "1.0.0",
+    "date": "2026-09-07",
+    "source": "Maven Central",
+    "url": "https://central.sonatype.com/artifact/org.apache.plc4x/plc4j-driver-ads"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "Symbols",
+    "Sum commands",
+    "Discovery"
+   ],
+   "interop": "ads-interop",
+   "maintenance": "active",
+   "package": "https://central.sonatype.com/artifact/org.apache.plc4x/plc4j-driver-ads",
+   "notes": "Multi-protocol framework with an ADS driver in Java (plc4j-driver-ads) and in Go (PLC4Go); stars and forks cover all of PLC4X, not only the ADS driver."
+  },
+  {
+   "stars": 3,
+   "sources": [
+    "https://github.com/RuneRoven/go-ads",
+    "https://proxy.golang.org/github.com/!rune!roven/go-ads/v2/@latest"
+   ],
+   "verified": "2026-12-30",
+   "id": "runeroven-go-ads",
+   "name": "RuneRoven go-ads",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Go"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/RuneRoven/go-ads",
+   "repo": "RuneRoven/go-ads",
+   "forks": 0,
+   "historySince": "2026",
+   "lastCommit": "2026-12-04",
+   "release": {
+    "version": "v2.4.0",
+    "date": "2026-12-04",
+    "source": "Go module proxy",
+    "url": "https://proxy.golang.org/github.com/!rune!roven/go-ads/v2/@v/v2.4.0.info"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "Sum read",
+    "Notifications",
+    "Route registration"
+   ],
+   "maintenance": "active",
+   "emerging": true,
+   "package": "https://pkg.go.dev/github.com/RuneRoven/go-ads/v2",
+   "notes": "A pure Go ADS client for TwinCAT 2 and 3 that connects with the PLC's IP alone, registers the route, reads structures as JSON and keeps subscriptions over reconnects and online changes. Its README reports tests against four PLCs, among them a CX8190 and a CX7000. On ads-interop's list of clients to add."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/fisothemes/tcads-rs",
+    "https://index.crates.io/tc/ad/tcads"
+   ],
+   "verified": "2026-12-30",
+   "id": "tcads-rs",
+   "name": "tcads",
+   "protocol": "ads",
+   "type": "independent",
+   "languages": [
+    "Rust"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/fisothemes/tcads-rs",
+   "repo": "fisothemes/tcads-rs",
+   "historySince": "2026",
+   "lastCommit": "2026-12-20",
+   "release": null,
+   "prerelease": {
+    "version": "0.2.0-alpha.2",
+    "date": "2026-12-20",
+    "source": "crates.io"
+   },
+   "roles": [
+    "client"
+   ],
+   "capabilities": [
+    "Logger",
+    "Services of the system"
+   ],
+   "maintenance": "active",
+   "emerging": true,
+   "package": "https://crates.io/crates/tcads",
+   "notes": "A native Rust ADS implementation that needs neither TcAdsDll nor a local TwinCAT installation, with blocking and Tokio clients for the PLC runtime, the logger and the system service. Only alpha releases so far."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://index.crates.io/tw/in/twincatads-rs",
+    "https://lib.rs/crates/twincatads-rs"
+   ],
+   "verified": "2026-12-30",
+   "id": "twincatads-rs",
+   "name": "twincatads-rs",
+   "protocol": "ads",
+   "type": "derived",
+   "languages": [
+    "Rust"
+   ],
+   "license": "MIT",
+   "url": "https://crates.io/crates/twincatads-rs",
+   "release": {
+    "version": "1.0.2",
+    "source": "crates.io",
+    "url": "https://crates.io/crates/twincatads-rs"
+   },
+   "roles": [
+    "client"
+   ],
+   "upstream": [
+    "beckhoff-twincat3"
+   ],
+   "relation": "Rust binding of Beckhoff's TcAdsDll",
+   "maintenance": "active",
+   "package": "https://crates.io/crates/twincatads-rs",
+   "notes": "A Rust wrapper of Beckhoff's ADS DLL with notifications and a background client; it needs a TwinCAT installation or the ADS router (TC1000) on the machine."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/Beckhoff/AdsToJava"
+   ],
+   "verified": "2026-12-30",
+   "id": "adstojava",
+   "name": "TwinCAT AdsToJava",
+   "protocol": "ads",
+   "type": "derived",
+   "languages": [
+    "Java"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/Beckhoff/AdsToJava",
+   "repo": "Beckhoff/AdsToJava",
+   "historySince": "2022",
+   "lastCommit": "2024-07-04",
+   "release": {
+    "version": "3.1.0-32",
+    "date": "2024-07-04",
+    "source": "git tag",
+    "url": "https://github.com/Beckhoff/AdsToJava/tree/3.1.0-32"
+   },
+   "roles": [
+    "client"
+   ],
+   "upstream": [
+    "beckhoff-twincat3"
+   ],
+   "relation": "JNI wrapper of TcAdsDll",
+   "maintenance": "slowing",
+   "notes": "Beckhoff's Java library for ADS clients: a JNI wrapper of the TwinCAT ADS DLL on Windows and TwinCAT/BSD, with Linux support in beta."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/roccomuso/node-ads",
+    "https://registry.npmjs.org/node-ads"
+   ],
+   "verified": "2026-12-30",
+   "id": "node-ads",
+   "name": "node-ads",
+   "protocol": "ads",
+   "type": "legacy",
+   "languages": [
+    "JavaScript"
+   ],
+   "license": "none stated",
+   "url": "https://github.com/roccomuso/node-ads",
+   "repo": "roccomuso/node-ads",
+   "historySince": "2017",
+   "lastCommit": "2020-07-20",
+   "release": {
+    "version": "1.5.1",
+    "date": "2020-07-20",
+    "source": "npm",
+    "url": "https://www.npmjs.com/package/node-ads/v/1.5.1"
+   },
+   "roles": [
+    "client"
+   ],
+   "maintenance": "quiet",
+   "package": "https://www.npmjs.com/package/node-ads",
+   "notes": "An early Node.js ADS client, unchanged since 2020; ads-client took its place for most users. Neither the repository nor the package states a licence."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://github.com/gass/libads"
+   ],
+   "verified": "2026-12-30",
+   "id": "libads",
+   "name": "libads",
+   "protocol": "ads",
+   "type": "legacy",
+   "languages": [
+    "C"
+   ],
+   "license": "GPL-3.0",
+   "url": "https://github.com/gass/libads",
+   "repo": "gass/libads",
+   "historySince": "2009",
+   "lastCommit": "2014-11-10",
+   "release": null,
+   "roles": [
+    "client"
+   ],
+   "maintenance": "quiet",
+   "notes": "An early open-source ADS library in C, from before Beckhoff published AdsLib; unchanged since 2014."
+  },
+  {
+   "stars": null,
+   "sources": [
+    "https://www.ptc.com/en/store/kepware/drivers/beckhoff-twincat"
+   ],
+   "verified": "2026-12-30",
+   "id": "kepware-twincat",
+   "name": "Kepware TwinCAT driver",
+   "protocol": "ads",
+   "type": "commercial",
+   "languages": [],
+   "license": "Commercial",
+   "url": "https://www.ptc.com/en/store/kepware/drivers/beckhoff-twincat",
+   "release": null,
+   "roles": [
+    "client"
+   ],
+   "maintenance": "n/a",
+   "notes": "PTC Kepware's driver that connects TwinCAT controllers to OPC clients, HMI, SCADA, historians and MES through KEPServerEX; sold as a subscription or perpetual licence."
   }
  ]
 }

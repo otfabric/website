@@ -396,6 +396,30 @@
 		]
 	},
 	{
+		"id": "go-ads",
+		"name": "go-ads",
+		"repo": "go-ads",
+		"category": "protocol",
+		"standards": [
+			"ads"
+		],
+		"status": "available",
+		"install": "go get github.com/otfabric/go-ads",
+		"description": "Beckhoff ADS and AMS for TwinCAT devices: a client that reconnects, reads and writes by name, address or Go type, sum commands, notifications, method calls, files and the services of the system, a server and router with simulated devices, discovery and routes, Secure ADS, ADS over MQTT and serial lines. No cgo.",
+		"icon": "go-ads",
+		"highlights": [
+			"Client: one connection to an AMS router, shared by goroutines and devices; device information and state, reads and writes by index group and offset, by symbol name or by PLC address such as %MW10, structures, arrays, enumerations, unions and VARIANTs, and Go structs checked against the device's type table before a byte is sent.",
+			"Sum read, write and read-write with a result for each item, sum subscriptions, notifications cyclic and on change, and sessions that reconnect, notice a restart or an online change of the PLC, and report every gap.",
+			"Calls of PLC methods with TcRpcEnable, and an outcome for every failed request: not sent, refused by the device, or unknown. The client never sends a request twice.",
+			"Server and router: one or several simulated devices with symbols, types, index-group handlers, method handlers, files and the services of the system the application enables, programs at a local router, a router that forwards to devices on other machines, and an authorizer that can refuse any request by its class and sender.",
+			"Discovery and routes over UDP 48899, connecting by IP address alone, the route table over ADS, the registry, logger, licences, real-time system, EtherCAT masters and slaves, CoE and SoE, NC axes and hardware diagnosis.",
+			"Operations: persistent-data snapshots and boot-project archives to compare, validate and restore; TwinCAT .tmc project files; and an explanation of recorded ADS traffic with a recorder that writes files for Wireshark.",
+			"Transports: AMS/TCP, Secure ADS with certificates or fingerprints and the login that adds a route, ADS over MQTT (module adsmqtt) and ADS over a serial line (module adsserial). The root module uses the standard library only.",
+			"Interop tested on amd64 and arm64 against Beckhoff's .NET packages and AdsLib, ads-rs, ads-client, ads-async, aioads, Apache PLC4X and pyads from ads-interop v0.14.0, Secure ADS against Beckhoff's .NET router and AdsLib, and against recordings of real TwinCAT devices.",
+			"Not tested against a TwinCAT runtime or a Beckhoff device yet. No ADS over EtherCAT on the wire, no pre-shared keys for Secure ADS; a TwinCAT 3.1.4026 router with default settings needs TLS 1.3 switched on for Secure ADS."
+		]
+	},
+	{
 		"id": "modbusctl",
 		"name": "modbusctl",
 		"repo": "modbusctl",
@@ -1168,6 +1192,45 @@
 		"formatEnv": "KNXCTL_FORMAT"
 	},
 	{
+		"id": "adsctl",
+		"name": "adsctl",
+		"repo": "adsctl",
+		"category": "cli",
+		"standards": [
+			"ads"
+		],
+		"status": "available",
+		"description": "Beckhoff ADS on the command line: find TwinCAT devices and manage their routes, read their state and symbols, read, write and watch variables, call methods, use files, the registry, EtherCAT and the NC, save and restore persistent data and boot projects, explain recordings, and simulate a device. Nothing changes without --yes.",
+		"icon": "go-ads",
+		"commands": [
+			{
+				"note": "Which TwinCAT devices are on the network?",
+				"run": "adsctl discover"
+			},
+			{
+				"note": "Name, version and state",
+				"run": "adsctl info -H 192.0.2.10 -t 192.0.2.10.1.1:851"
+			},
+			{
+				"note": "Symbols with motor in their name",
+				"run": "adsctl symbols motor"
+			},
+			{
+				"note": "Read a structure as JSON",
+				"run": "adsctl read Main.motor"
+			},
+			{
+				"note": "A line for every change",
+				"run": "adsctl watch Main.counter --reconnect"
+			},
+			{
+				"note": "A simulated device to try it against",
+				"run": "adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --symbol Main.counter:INT:rw=5"
+			}
+		],
+		"formatEnv": "ADSCTL_FORMAT"
+	},
+	{
 		"id": "sparkplugbctl",
 		"name": "sparkplugbctl",
 		"repo": "sparkplugbctl",
@@ -1504,6 +1567,18 @@
 		"status": "available",
 		"description": "Five independent KNX implementations in containers behind one contract: Calimero server and tools, knxd, xknx, KNXUltimate and cB-Sigma knx with its simulator, and a raw probe for negative tests, across tunnelling, routing, datapoint types, TCP, device management and KNX Secure.",
 		"icon": "go-knx"
+	},
+	{
+		"id": "ads-interop",
+		"name": "ads-interop",
+		"repo": "ads-interop",
+		"category": "interop",
+		"standards": [
+			"ads"
+		],
+		"status": "available",
+		"description": "Independent ADS implementations in containers behind one contract: Beckhoff's .NET packages and AdsLib, ads-rs, ads-client, ads-async, Apache PLC4X, pyads and aioads, with Secure ADS and ADS over MQTT, a matrix of every client against every server, and OT Fabric's go-ads as an image for others to test against.",
+		"icon": "go-ads"
 	},
 	{
 		"id": "sparkplugb-interop",

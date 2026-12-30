@@ -1,0 +1,92 @@
+---
+title: 'ADS joins OT Fabric: go-ads, adsctl and Beckhoff TwinCAT interop'
+description: ADS is how programs talk to Beckhoff TwinCAT controllers. go-ads implements it as client, server and AMS router under MIT, with symbols, sum commands, notifications, method calls, files, Secure ADS and ADS over MQTT, adsctl puts it on the command line, and ads-interop tests both against Beckhoff's own libraries and six independent stacks.
+date: 2026-12-30
+authors: [OT Fabric]
+tags: [announcement, ads, automation, interop]
+featured: true
+cover:
+  alt: go-ads in the middle, connected to Beckhoff's .NET packages and AdsLib, ads-rs, ads-async, pyads, Apache PLC4X, ads-client and aioads on the left, and to symbols, sum commands, notifications, methods, files, services of the system, Secure ADS and ADS over MQTT on the right. Among themselves the references run 9,984 cases, 2,727 pass and none fail.
+  image: ../../assets/blog/ads-interop-matrix.svg
+  social: ../../assets/blog/social/ads-interop-matrix.png
+---
+
+import Callout from '../../components/Callout.astro';
+import MapLink from '../../components/ecosystem/MapLink.astro';
+
+Many machines, test benches, wind turbines and building plants are not run by a classic PLC but by an industrial PC with Beckhoff TwinCAT, which makes one computer into a PLC, a motion controller and an EtherCAT master at once. Everything that wants to talk to it, from a dashboard and a historian to an MES, a Python test script or a cloud gateway, uses the same protocol: **ADS**, the Automation Device Specification. A client reads and writes PLC variables by name, subscribes to their changes, calls methods of function blocks and reaches the files, registry and logger of the controller, all through the AMS router on every TwinCAT machine.
+
+Today we are happy to welcome ADS as the nineteenth protocol in OT Fabric, with the same three pieces as every other: a library, a command-line tool and an interoperability suite.
+
+## Why ADS, and why now
+
+- **TwinCAT is everywhere in machine building.** ADS is the way into it, and the data of a production line, a test bench or an energy plant built on Beckhoff controllers usually sits behind an ADS router.
+- **The open field is wide but uneven.** Our [research for the ecosystem map](#who-else-implements-ads) found mature clients in Python, Node.js, Rust and Java, and Beckhoff publishes its own C++ AdsLib under MIT. Servers are rare, an AMS router outside Beckhoff's own software barely exists, and Secure ADS, ADS over MQTT and the services of the system are almost missing from open source.
+- **Commissioning and service need scripts.** Finding controllers, adding routes, reading and watching variables and saving persistent data are everyday work, usually done in the TwinCAT engineering on a Windows laptop. A tool that runs anywhere fits next to [Modbus](/protocols/modbus/), [OPC UA](/protocols/opc-ua/), [EtherNet/IP](/protocols/ethernet-ip/) and [PROFINET](/protocols/profinet/) on the same plant network.
+
+## go-ads
+
+[go-ads](/projects/go-ads/) implements ADS in every role, on Linux, macOS and Windows, under MIT.
+
+- **A client** that reads and writes variables by name, by handle or by index group and offset, with the type table of the PLC behind it: structures, arrays, enumerations, aliases and strings come back as values, not bytes. When an online change moves the symbols, it notices and says so instead of writing to the wrong place.
+- **Sum commands** that read or write hundreds of variables in one request, **notifications** on change or every cycle, sessions that come back after a lost connection, and **method calls** on function blocks with inputs, outputs and return values.
+- **The services of the system**: files on the controller, the registry, the TwinCAT logger, licences, the real-time system and the EtherCAT master and its slaves.
+- **A server and an AMS router**, so a simulated TwinCAT device with symbols, methods and files runs in a test, and programs register and forward like on a real machine.
+- **Secure ADS** over TLS on TCP 8016, with certificates from a CA or by fingerprint, and transports for **ADS over MQTT** and over a serial line.
+- Discovery and routes over UDP, typed errors with the ADS error codes, logs and metrics.
+
+ADS is documented by Beckhoff in its Information System, and go-ads is built from that documentation and from the behaviour of the reference implementations. What it does not implement is said plainly: ADS over EtherCAT (AoE), which the EtherCAT Technology Group specifies.
+
+## adsctl
+
+[adsctl](/projects/adsctl/) puts go-ads on the command line, for commissioning, service and scripts.
+
+```sh
+# The router of the device, and the AMS address of its first PLC runtime
+export ADSCTL_HOST=192.0.2.10 ADSCTL_TARGET=192.0.2.10.1.1:851
+
+adsctl discover                          # the TwinCAT devices on this network
+adsctl info                              # name, version and state
+adsctl symbols motor                     # the symbols with "motor" in their name
+adsctl read Main.motor                   # a structure, as JSON
+adsctl watch Main.counter                # a line for every change
+adsctl write Main.setpoint 21.5 --yes    # every change asks for --yes
+adsctl call 'Main.pump#Start' speed=21.5 --yes
+adsctl snapshot save before.json         # the persistent variables, value and type of each
+```
+
+It also adds routes, reads and writes files, backs up and restores boot projects, reads the EtherCAT slaves, NC axes and the TwinCAT logger, and runs `adsctl serve`, a simulated device for tests. Output is text, a table or JSON with stable exit codes. The [adsctl guide](/docs/protocols/ads/cli/) walks through it.
+
+## Tested against Beckhoff and independent stacks
+
+[ads-interop](/projects/ads-interop/) packages the implementations behind one container contract, pinned by version and digest: Beckhoff's own .NET packages (server, client and router) and AdsLib in C++, and six independent stacks: ads-rs in Rust, ads-async and aioads in Python, pyads, Apache PLC4X in Java and ads-client in Node.js. Every image is public for amd64 and arm64.
+
+Its matrix runs every client against every server: 312 cases for each of 32 pairs, 9,984 in all. Among themselves the references give **2,727 passes, 763 documented differences and 0 failures**, the rest unsupported or not tested. go-ads runs against the same images as client, server and router, with sum commands, notifications, method calls, files, the services of the system, Secure ADS with Beckhoff's .NET router and AdsLib, and ADS over MQTT with Beckhoff's packages and aioads. Recordings that others made of real TwinCAT 2 and TwinCAT 3 controllers are replayed against both sides.
+
+The references disagreed with go-ads, and with each other, in instructive ways. Beckhoff's .NET server sends notifications with a length field that other stacks do not expect, and ads-rs drops them. pyads answers nothing when an item of a sum command does not exist. ads-async answers a whole sum read with an error when one item fails. Each difference is recorded, and where go-ads accepts it, it does so behind a named compatibility option. The [testing page](/docs/protocols/ads/testing/) lists them all.
+
+We also publish go-ads itself as an image, `ghcr.io/otfabric/ads-interop-otfabric`, so you can test your ADS stack against ours the way we test ours against yours.
+
+<Callout type="note" title="Interoperability, not certification">
+go-ads v0.29.0, adsctl v0.23.1 and ads-interop v0.14.0 are early versions, and interoperability tested. There is no certification for ADS clients or servers, and the projects make no conformance claim. No TwinCAT runtime and no Beckhoff controller has been tested yet: a TwinCAT runtime is not redistributable, so it is checked only through recordings of real devices. What is and is not covered is listed in [Testing and interop](/docs/protocols/ads/testing/).
+</Callout>
+
+## Security
+
+Plain ADS has no encryption and no authentication of its own: a controller answers any client it has a route for. go-ads supports Secure ADS, and refuses to send a route password in clear unless told so; adsctl asks for `--yes` before it changes anything on a device. Where ADS sits among the other protocols, and what the network, the channel and the message each have to protect, is the subject of our series [Securing industrial communication](/blog/industrial-protocol-security-layers-of-trust/).
+
+## Built with AI agents
+
+Like the rest of OT Fabric, the ADS projects are built by people and AI agents together. The work is careful reading of the documentation and a lot of testing: every disagreement with a reference stack is traced, attributed and written down, and fuzz targets and soak tests are part of every release. The tests, the interop matrix and the list of limitations are public, so you can judge the result yourself.
+
+## Who else implements ADS
+
+The [ecosystem map](/ecosystem/implementations/?protocol=ads) now covers ADS: 19 implementations, from Beckhoff's AdsLib, .NET packages and TwinCAT itself to pyads, ads-client, ads-rs, Apache PLC4X and smaller Go, Rust, Java and Node.js projects, with language, licence, roles and latest release. Eight of them are interoperability tested.
+
+<MapLink protocol="ads" title="Explore ADS on the ecosystem map" />
+
+ADS itself is Beckhoff's own protocol. The EtherCAT Technology Group specifies how it travels inside EtherCAT, and its [entry](/ecosystem/organizations/etg/) in the standards and alliances directory says what membership, certification and plugfests involve.
+
+Start with the [ADS overview](/docs/protocols/ads/), or `go get github.com/otfabric/go-ads`.
+
+Beckhoff, TwinCAT and EtherCAT are trademarks of Beckhoff Automation. The ADS projects are independent, not endorsed by Beckhoff, and OT Fabric is not a member of the EtherCAT Technology Group.
