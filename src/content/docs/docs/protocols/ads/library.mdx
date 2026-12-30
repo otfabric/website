@@ -8,7 +8,7 @@ sidebar:
 
 import { Aside, LinkCard } from '@astrojs/starlight/components';
 
-[go-ads](/projects/go-ads/) is a native Go implementation of ADS and AMS, the protocol of Beckhoff TwinCAT devices: a client, a server and a router, discovery, Secure ADS, files and the services of the system. The root module has no dependencies outside the standard library and no cgo; ADS over MQTT and over a serial line are separate modules. The reference for each symbol is the godoc on [pkg.go.dev](https://pkg.go.dev/github.com/otfabric/go-ads), and the repository's [API.md](https://github.com/otfabric/go-ads/blob/main/API.md) lists every package. This page follows v0.29.0.
+[go-ads](/projects/go-ads/) is a native Go implementation of ADS and AMS, the protocol of Beckhoff TwinCAT devices: a client, a server and a router, discovery, Secure ADS, files and the services of the system. The root module has no dependencies outside the standard library and no cgo; ADS over MQTT and over a serial line are separate modules. The reference for each symbol is the godoc on [pkg.go.dev](https://pkg.go.dev/github.com/otfabric/go-ads), and the repository's [API.md](https://github.com/otfabric/go-ads/blob/main/API.md) lists every package. This page follows v1.0.0.
 
 ## Install
 
@@ -16,7 +16,7 @@ import { Aside, LinkCard } from '@astrojs/starlight/components';
 go get github.com/otfabric/go-ads
 ```
 
-Go 1.26 or later. Until v1.0.0 a minor version may change the API; [RELEASE.md](https://github.com/otfabric/go-ads/blob/main/RELEASE.md) and [upgrading.md](https://github.com/otfabric/go-ads/blob/main/docs/upgrading.md) say how to migrate.
+Go 1.26 or later. Since v1.0.0 the API stays compatible: every exported name, the errors that `errors.Is` finds, the names of the counters and metrics, and the files that `snapshot`, `bootproject` and `twin` read ([ADR 0023](https://github.com/otfabric/go-ads/blob/main/docs/adr/0023-api-freeze.md#what-v100-promises) has the list). The feature set is frozen; repairs, security fixes and newer dependencies go on. v1.0.0 is a promise about the API, not about devices: nothing has been tested with a TwinCAT runtime yet. [upgrading.md](https://github.com/otfabric/go-ads/blob/main/docs/upgrading.md) covers code written for a release before it.
 
 | Package | Purpose |
 |---|---|
@@ -26,7 +26,10 @@ Go 1.26 or later. Until v1.0.0 a minor version may change the API; [RELEASE.md](
 | `connect` | Reach a device by its IP address alone, and add a route when you permit it |
 | `secure` | Who is trusted with Secure ADS: certificates, fingerprints, CAs and the login |
 | `ams`, `adscodec` | NetIDs, addresses and the AMS header; the ADS commands, symbols, types and return codes, without I/O |
-| `tmc` | Types and symbols of a TwinCAT project from its `.tmc` file |
+| `tmc` | Types, symbols, start values and callable methods of a TwinCAT project from its `.tmc` file |
+| `tmcgen` | Go code from a `.tmc` file: a struct for each structure, a type with constants for each enumeration, a typed name for each symbol |
+| `twin` | A digital twin: a simulated device from a `.tmc` file, with tasks, scenarios, a simulated clock and faults on demand |
+| `metrics` | The counters of clients, sessions, servers and routers with fixed names, units and kinds, for any metrics system |
 | `snapshot`, `bootproject` | Persistent variables and boot projects: save, compare, validate and restore |
 | `capture` | What a recording of ADS traffic has in it, and a recorder for a running client |
 | `adsmqtt`, `adsserial` | ADS over MQTT and over a serial line, each a module of its own |
@@ -150,6 +153,26 @@ A server is one ADS device: symbols, types and memory areas, handlers for index 
 
 A `Router` serves several devices behind one address, can register programs of the same machine like a TwinCAT router, and with `Router.Forward` lets named clients reach devices on other machines over one connection.
 
+## A digital twin and generated code
+
+```go
+project, err := tmc.Parse(file, tmc.Options{})
+t, err := twin.New(project, twin.Options{Writable: true})
+defer t.Close(ctx)
+_, err = t.Every("motor", 10*time.Millisecond, func(s *twin.Step) error {
+	if twin.Get[bool](s, "Main.bEnabled") {
+		twin.Set(s, "Main.nCount", twin.Get[int16](s, "Main.nCount")+1)
+	}
+	return nil
+})
+```
+
+`twin` makes a simulated PLC from the `.tmc` file that TwinCAT writes when it builds a project: the same names and types, and the start values of the project. It runs no PLC code. Go functions run as tasks in a cycle, and a scenario in JSON makes ramps, sines, counters, steps, noise and method results without Go. What a step sets reaches clients all at once or not at all. With a simulated clock, a test moves time itself and gets the same values in every run. Faults come on demand: requests refused, answered late or never, done without an answer, and connections ended, for the symbols, operations, clients and times you name. `Restart` gives the start values back except for persistent symbols, and `OnlineChange` loads another project while clients stay connected. A plain server has the same faults, restarts and online changes.
+
+`tmcgen` turns the same file into Go code: a struct for each structure, a type with constants for each enumeration, and a typed name for each symbol, so `plc.MainMotor.Read(ctx, types)` compiles only for names and types the project has, and a function block has no `Write`. The code records the PLC types it was made for, and a device with other ones is refused before a value is read or written. `adsctl generate go` does the same from the command line.
+
+Three guides start from a small project and need no TwinCAT: [Test without a PLC](https://github.com/otfabric/go-ads/blob/main/docs/guides/test-without-a-plc.md), [Generate type-safe Go code](https://github.com/otfabric/go-ads/blob/main/docs/guides/generate-go-code.md) and [Test connection failures and recovery](https://github.com/otfabric/go-ads/blob/main/docs/guides/test-failures-and-recovery.md).
+
 ## Secure ADS
 
 `client.WithTLS` and `server.WithTLS` take a `secure.Client` or `secure.Server`: the own certificate, and the routers or peers that are trusted by fingerprint or by CA and name. `client.RegisterSecure` sends a user and a password once, over TLS, after the certificate matched, so the device adds the first route; `Dial` never sends a password. `Client.Secure` says what is known about the router at the other end.
@@ -170,6 +193,6 @@ A TwinCAT 3.1.4026 router with its default settings offers TLS 1.2 with two DHE-
 
 ## Observability
 
-`Client.Stats`, `Session.Stats` and `Server.Stats` return counters, how requests ended and a histogram of answer times. Clients, servers, discovery and the transports take a `*slog.Logger`, and the server reports events, such as a client refused for its route or its certificate, with a `Cause` to compare. See [OBSERVABILITY.md](https://github.com/otfabric/go-ads/blob/main/OBSERVABILITY.md).
+`Client.Stats`, `Session.Stats` and `Server.Stats` return counters, how requests ended and a histogram of answer times. Every `Stats`, of a client, a session, a subscription, a server, a router and a responder, has a method `Metrics` that gives them fixed names, units and kinds, with answer times as a histogram in seconds, for the metrics system of your choice; the library starts nothing in the background and adds no dependency. [Examples for Prometheus and OpenTelemetry](https://github.com/otfabric/go-ads/blob/main/examples/metrics/README.md) are there to copy. Clients, servers, discovery and the transports take a `*slog.Logger`, and the server reports events, such as a client refused for its route or its certificate, with a `Cause` to compare. See [OBSERVABILITY.md](https://github.com/otfabric/go-ads/blob/main/OBSERVABILITY.md).
 
 <LinkCard title="Testing and interop" description="What go-ads has been validated against, and what not yet." href="/docs/protocols/ads/testing/" />

@@ -11536,10 +11536,10 @@
    "historySince": "2026",
    "lastCommit": "2026-12-30",
    "release": {
-    "version": "v0.29.0",
-    "date": "2026-12-29",
+    "version": "v1.0.0",
+    "date": "2026-12-30",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-ads/@v/v0.29.0.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-ads/@v/v1.0.0.info"
    },
    "roles": [
     "client",
@@ -11552,7 +11552,8 @@
     "Method calls",
     "ADS over MQTT",
     "Serial line",
-    "Discovery and routes"
+    "Discovery and routes",
+    "Digital twin"
    ],
    "interop": "ads-interop",
    "maintenance": "active",

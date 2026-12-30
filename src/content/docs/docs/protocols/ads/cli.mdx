@@ -9,13 +9,15 @@ sidebar:
 import InstallTool from '../../../../../components/docs/InstallTool.astro';
 import { Aside, LinkCard } from '@astrojs/starlight/components';
 
-[adsctl](https://github.com/otfabric/adsctl) is a command-line tool for ADS, the protocol of Beckhoff TwinCAT devices, built on [go-ads](/docs/protocols/ads/library/). It reads the state and the symbols of a device, reads, writes and watches variables, calls methods, finds devices, manages their routes and files, backs up persistent data and boot projects, and simulates a device. It is one static binary that needs no TwinCAT installation, and output is text or JSON with stable exit codes. This page follows v0.23.1, built on go-ads v0.29.0; the full reference is [docs/commands.md](https://github.com/otfabric/adsctl/blob/main/docs/commands.md).
+[adsctl](https://github.com/otfabric/adsctl) is a command-line tool for ADS, the protocol of Beckhoff TwinCAT devices, built on [go-ads](/docs/protocols/ads/library/). It reads the state and the symbols of a device, reads, writes and watches variables, calls methods, finds devices, manages their routes and files, backs up persistent data and boot projects, and simulates a device. It is one static binary that needs no TwinCAT installation, and output is text or JSON with stable exit codes. This page follows v0.24.1, built on go-ads v1.0.0; the full reference is [docs/commands.md](https://github.com/otfabric/adsctl/blob/main/docs/commands.md).
 
 ## Install
 
 <InstallTool tool="adsctl" />
 
 Shell completion: `adsctl completion bash|zsh|fish|powershell`.
+
+adsctl is also a container image, `ghcr.io/otfabric/adsctl`, for Linux on amd64 and arm64. It runs as a user without root, writes no file, has no shell, and its tags are adsctl versions that are never replaced; there is no `latest`. Every command works in it, and its main use is the simulated PLC below. [docs/container.md](https://github.com/otfabric/adsctl/blob/main/docs/container.md) has the details.
 
 ## Before you connect
 
@@ -152,11 +154,33 @@ adsctl symbols
 adsctl write Main.counter 6 --yes
 adsctl read Main.counter Main.name
 
-# The types and symbols of your own TwinCAT project, from its .tmc file
+# The types, symbols and start values of your own TwinCAT project, from its .tmc file
 adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --project Plc.tmc --project-writable
+
+# Values that change over time, and things that go wrong, from a scenario
+adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --project Plc.tmc --scenario scenario.json
 ```
 
+A scenario is a JSON file: ramps, sines, counters, steps and noise on the values of the project, results of methods, requests that are refused, late or not answered, connections that end, and restarts. `serve --check` waits until a simulator accepts connections, for a health check or a CI job. The same simulator runs as a container, with a tank project and scenario included to start from:
+
+```sh
+docker run --rm --name plc -p 127.0.0.1:48898:48898 ghcr.io/otfabric/adsctl:0.24.1 \
+  serve --listen 0.0.0.0:48898 --project /example/Tank.tmc --scenario /example/scenario.json \
+  --project-writable --insecure-allow-any-client
+```
+
+That lets in every client that reaches the port, so publish it on `127.0.0.1` only. In CI, name the image by the digest from the release notes. It runs no PLC program, and nothing here was compared with a TwinCAT.
+
 `serve` lets in only clients with a route, listens on loopback unless told otherwise, and can answer discovery, run Secure ADS, be a station at an MQTT broker, serve several devices behind one address and pass requests on to real ones by rules. [docs/serve.md](https://github.com/otfabric/adsctl/blob/main/docs/serve.md) has the configuration file.
+
+## Go code from a project
+
+```sh
+adsctl generate go --project Plc.tmc --out plc/plc.go
+adsctl generate go --project Plc.tmc --symbol 'Main.*' --rename ST_Motor=Motor --package motor
+```
+
+`generate go` writes Go code for programs on go-ads from a `.tmc` file: a struct for each structure, a type with constants for each enumeration, and a typed name for each symbol. It needs no device, the same project gives the same code, and what has no code, such as an interface, is a warning.
 
 ## Output and exit codes
 

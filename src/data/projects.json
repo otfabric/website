@@ -405,7 +405,7 @@
 		],
 		"status": "available",
 		"install": "go get github.com/otfabric/go-ads",
-		"description": "Beckhoff ADS and AMS for TwinCAT devices: a client that reconnects, reads and writes by name, address or Go type, sum commands, notifications, method calls, files and the services of the system, a server and router with simulated devices, discovery and routes, Secure ADS, ADS over MQTT and serial lines. No cgo.",
+		"description": "Beckhoff ADS and AMS for TwinCAT devices: a client that reconnects, reads and writes by name, address or Go type, sum commands, notifications, method calls, files and the services of the system, a server and router with simulated devices, discovery and routes, Secure ADS, ADS over MQTT and serial lines, a digital twin from a TwinCAT project, generated Go code and metrics. A stable API since v1.0.0. No cgo.",
 		"icon": "go-ads",
 		"highlights": [
 			"Client: one connection to an AMS router, shared by goroutines and devices; device information and state, reads and writes by index group and offset, by symbol name or by PLC address such as %MW10, structures, arrays, enumerations, unions and VARIANTs, and Go structs checked against the device's type table before a byte is sent.",
@@ -416,6 +416,9 @@
 			"Operations: persistent-data snapshots and boot-project archives to compare, validate and restore; TwinCAT .tmc project files; and an explanation of recorded ADS traffic with a recorder that writes files for Wireshark.",
 			"Transports: AMS/TCP, Secure ADS with certificates or fingerprints and the login that adds a route, ADS over MQTT (module adsmqtt) and ADS over a serial line (module adsserial). The root module uses the standard library only.",
 			"Interop tested on amd64 and arm64 against Beckhoff's .NET packages and AdsLib, ads-rs, ads-client, ads-async, aioads, Apache PLC4X and pyads from ads-interop v0.14.0, Secure ADS against Beckhoff's .NET router and AdsLib, and against recordings of real TwinCAT devices.",
+			"Digital twin: a simulated PLC from a TwinCAT project's .tmc file with its start values, Go tasks, JSON scenarios (ramps, sines, counters, steps, noise, method results), a simulated clock, and faults, restarts and online changes on demand.",
+			"Generated code and metrics: typed Go code from a .tmc file (tmcgen), and the counters of clients, sessions, servers and routers with fixed names for Prometheus, OpenTelemetry or any other system.",
+			"Stable since v1.0.0: exported names, errors, metric names and file formats stay compatible; the feature set is frozen.",
 			"Not tested against a TwinCAT runtime or a Beckhoff device yet. No ADS over EtherCAT on the wire, no pre-shared keys for Secure ADS; a TwinCAT 3.1.4026 router with default settings needs TLS 1.3 switched on for Secure ADS."
 		]
 	},
@@ -1200,7 +1203,7 @@
 			"ads"
 		],
 		"status": "available",
-		"description": "Beckhoff ADS on the command line: find TwinCAT devices and manage their routes, read their state and symbols, read, write and watch variables, call methods, use files, the registry, EtherCAT and the NC, save and restore persistent data and boot projects, explain recordings, and simulate a device. Nothing changes without --yes.",
+		"description": "Beckhoff ADS on the command line: find TwinCAT devices and manage their routes, read their state and symbols, read, write and watch variables, call methods, use files, the registry, EtherCAT and the NC, save and restore persistent data and boot projects, explain recordings, generate Go code from a TwinCAT project, and simulate a PLC with scenarios and faults, also as a container image. Nothing changes without --yes.",
 		"icon": "go-ads",
 		"commands": [
 			{
