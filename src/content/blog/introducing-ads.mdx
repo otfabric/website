@@ -1,6 +1,6 @@
 ---
 title: 'ADS joins OT Fabric: go-ads, adsctl and Beckhoff TwinCAT interop'
-description: ADS is how programs talk to Beckhoff TwinCAT controllers. go-ads implements it as client, server and AMS router under MIT, with symbols, sum commands, notifications, method calls, files, Secure ADS and ADS over MQTT, adsctl puts it on the command line, and ads-interop tests both against Beckhoff's own libraries and six independent stacks.
+description: ADS is how programs talk to Beckhoff TwinCAT controllers. go-ads v1.0.0 implements it as client, server and AMS router under MIT with a stable API, with symbols, sum commands, notifications, method calls, files, Secure ADS, ADS over MQTT and a digital twin of a TwinCAT project. adsctl puts it on the command line and in a container, and ads-interop tests both against Beckhoff's own libraries and six independent stacks.
 date: 2026-12-30
 authors: [OT Fabric]
 tags: [announcement, ads, automation, interop]
@@ -26,14 +26,16 @@ Today we are happy to welcome ADS as the nineteenth protocol in OT Fabric, with 
 
 ## go-ads
 
-[go-ads](/projects/go-ads/) implements ADS in every role, on Linux, macOS and Windows, under MIT.
+[go-ads](/projects/go-ads/) implements ADS in every role, on Linux, macOS and Windows, under MIT. It starts at **v1.0.0**: the API stays compatible from here, and the feature set is frozen, with repairs, security fixes and new features when somebody needs them.
 
 - **A client** that reads and writes variables by name, by handle or by index group and offset, with the type table of the PLC behind it: structures, arrays, enumerations, aliases and strings come back as values, not bytes. When an online change moves the symbols, it notices and says so instead of writing to the wrong place.
 - **Sum commands** that read or write hundreds of variables in one request, **notifications** on change or every cycle, sessions that come back after a lost connection, and **method calls** on function blocks with inputs, outputs and return values.
 - **The services of the system**: files on the controller, the registry, the TwinCAT logger, licences, the real-time system and the EtherCAT master and its slaves.
 - **A server and an AMS router**, so a simulated TwinCAT device with symbols, methods and files runs in a test, and programs register and forward like on a real machine.
 - **Secure ADS** over TLS on TCP 8016, with certificates from a CA or by fingerprint, and transports for **ADS over MQTT** and over a serial line.
-- Discovery and routes over UDP, typed errors with the ADS error codes, logs and metrics.
+- **A digital twin** of a TwinCAT project: a simulated PLC from the `.tmc` file TwinCAT writes, with the project's names, types and start values, values driven by Go tasks or a JSON scenario, a simulated clock for repeatable tests, and refused, late or lost answers, restarts and online changes on demand.
+- **Typed Go code** from the same project file, so a wrong symbol name or type is a compile error, not a surprise on the machine.
+- Discovery and routes over UDP, typed errors with the ADS error codes, logs, and metrics with fixed names for Prometheus, OpenTelemetry or any other system.
 
 ADS is documented by Beckhoff in its Information System, and go-ads is built from that documentation and from the behaviour of the reference implementations. What it does not implement is said plainly: ADS over EtherCAT (AoE), which the EtherCAT Technology Group specifies.
 
@@ -53,9 +55,24 @@ adsctl watch Main.counter                # a line for every change
 adsctl write Main.setpoint 21.5 --yes    # every change asks for --yes
 adsctl call 'Main.pump#Start' speed=21.5 --yes
 adsctl snapshot save before.json         # the persistent variables, value and type of each
+
+# Go code for your program, from the TwinCAT project
+adsctl generate go --project Plc.tmc --out plc/plc.go
 ```
 
-It also adds routes, reads and writes files, backs up and restores boot projects, reads the EtherCAT slaves, NC axes and the TwinCAT logger, and runs `adsctl serve`, a simulated device for tests. Output is text, a table or JSON with stable exit codes. The [adsctl guide](/docs/protocols/ads/cli/) walks through it.
+It also adds routes, reads and writes files, backs up and restores boot projects, reads the EtherCAT slaves, NC axes and the TwinCAT logger, and runs `adsctl serve`, a simulated PLC for tests. Output is text, a table or JSON with stable exit codes. The [adsctl guide](/docs/protocols/ads/cli/) walks through it.
+
+## Test without a PLC
+
+Most code that talks to a PLC is written far from the machine. adsctl is also a container image, `ghcr.io/otfabric/adsctl`, for Linux on amd64 and arm64, and its main use is a simulated PLC that tests in any language can talk to:
+
+```sh
+docker run --rm --name plc -p 127.0.0.1:48898:48898 ghcr.io/otfabric/adsctl:0.24.1 \
+  serve --listen 0.0.0.0:48898 --project /example/Tank.tmc --scenario /example/scenario.json \
+  --project-writable --insecure-allow-any-client
+```
+
+Give it your own project's `.tmc` file and a scenario: levels that rise and fall, counters, noise, method results, and the requests that are refused, answered late or never, connections that drop, and restarts. A Python script with pyads, a Node.js service with ads-client or a Go program then runs against the names and types of the real program, in CI, without TwinCAT or a controller. The image runs without root, writes no file, and a tag is never replaced. It runs no PLC program, so it tests your side of the conversation, not the machine.
 
 ## Tested against Beckhoff and independent stacks
 
@@ -68,7 +85,7 @@ The references disagreed with go-ads, and with each other, in instructive ways. 
 We also publish go-ads itself as an image, `ghcr.io/otfabric/ads-interop-otfabric`, so you can test your ADS stack against ours the way we test ours against yours.
 
 <Callout type="note" title="Interoperability, not certification">
-go-ads v0.29.0, adsctl v0.23.1 and ads-interop v0.14.0 are early versions, and interoperability tested. There is no certification for ADS clients or servers, and the projects make no conformance claim. No TwinCAT runtime and no Beckhoff controller has been tested yet: a TwinCAT runtime is not redistributable, so it is checked only through recordings of real devices. What is and is not covered is listed in [Testing and interop](/docs/protocols/ads/testing/).
+go-ads v1.0.0 has a stable API; adsctl v0.24.1 and ads-interop v0.14.0 are early versions. All are interoperability tested, and a stable API is a promise about the code, not about devices. There is no certification for ADS clients or servers, and the projects make no conformance claim. No TwinCAT runtime and no Beckhoff controller has been tested yet: a TwinCAT runtime is not redistributable, so it is checked only through recordings of real devices. What is and is not covered is listed in [Testing and interop](/docs/protocols/ads/testing/).
 </Callout>
 
 ## Security

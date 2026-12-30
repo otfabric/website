@@ -25,7 +25,7 @@ const goInstall = (path: string) => `go install github.com/otfabric/${path}@late
 const checkout = 'make build in a checkout (nested module, so no go install)';
 
 export const tools: Tool[] = [
-	{ tool: 'adsctl', repo: 'adsctl', kind: 'cli', protocol: 'ADS', summary: 'Beckhoff ADS (TwinCAT): device info and state, symbols, read, write, watch, methods, routes, files, snapshots and a simulated device.', project: 'adsctl', docs: '/docs/protocols/ads/cli/', source: goInstall('adsctl') },
+	{ tool: 'adsctl', repo: 'adsctl', kind: 'cli', protocol: 'ADS', summary: 'Beckhoff ADS (TwinCAT): device info and state, symbols, read, write, watch, methods, routes, files, snapshots, Go code generation and a simulated PLC, also as a container image.', project: 'adsctl', docs: '/docs/protocols/ads/cli/', source: goInstall('adsctl') },
 	{ tool: 'bacnetctl', repo: 'bacnetctl', kind: 'cli', protocol: 'BACnet', summary: 'BACnet/IP discovery, property read and write, COV, alarms, BBMD and a simulated device.', project: 'bacnetctl', docs: '/docs/protocols/bacnet/cli/', source: goInstall('bacnetctl') },
 	{ tool: 'canbusctl', repo: 'canbusctl', kind: 'cli', protocol: 'CAN bus', summary: 'CAN, CAN FD and CAN XL: monitor, decode, record, replay, ISO-TP and simulation.', project: 'canbusctl', docs: '/docs/protocols/can-bus/cli/', source: goInstall('canbusctl') },
 	{ tool: 'canopenctl', repo: 'canopenctl', kind: 'cli', protocol: 'CANopen', summary: 'CANopen SDO, PDO, NMT, LSS, EMCY, EDS and DCF, CiA 402 drives and device simulation.', project: 'canopenctl', docs: '/docs/protocols/canopen/cli/', source: goInstall('canopenctl') },
