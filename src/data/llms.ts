@@ -132,7 +132,7 @@ export async function protocolBundle(p: Standard) {
 	const own = p.data.docs ? docs.filter((d) => `/${d.id}/`.startsWith(p.data.docs!)) : [];
 	const projects = await projectsFor(p.id);
 	const standards = await getStandards();
-	const posts = (await getPosts()).filter((post) => post.data.tags.includes(p.id));
+	const posts = (await getPosts()).filter((post) => post.data.tags.includes(p.id) || (post.data.about as string[]).includes(p.id));
 	const landscape = byProtocol(p.id).length
 		? [section(`Other ${p.data.name} implementations`, `${site.url}/ecosystem/implementations/?protocol=${p.id}`, `Open-source ${p.data.name} stacks from the OT Fabric ecosystem map, verified at their publishing source.`, landscapeTable(p.id))]
 		: [];

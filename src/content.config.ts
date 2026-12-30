@@ -6,7 +6,7 @@ import { docsSchema } from '@astrojs/starlight/schema';
 // Every standard with a page of its own (src/content/standards/): communication protocols,
 // information models and application profiles. Projects and organizations refer to them by id.
 const standardIds = [
-	'modbus', 'opc-ua', 'bacnet', 'iec-101', 'iec-102', 'iec-103', 'iec-104', 'iec-61850', 's7', 'openadr', 'ocpp', 'dnp3', 'ieee-2030-5', 'ethernet-ip', 'profinet', 'can-bus', 'canopen', 'knx',
+	'modbus', 'opc-ua', 'bacnet', 'iec-101', 'iec-102', 'iec-103', 'iec-104', 'iec-61850', 's7', 'openadr', 'ocpp', 'dnp3', 'ieee-2030-5', 'ethernet-ip', 'profinet', 'can-bus', 'canopen', 'knx', 'ads',
 	'sunspec', 'iec-61850-model',
 	'sparkplug-b',
 ] as const;
@@ -185,6 +185,11 @@ export const collections = {
 				cover: z.object({ image: image(), alt: z.string(), social: image().optional() }).optional(),
 				featured: z.boolean().default(false),
 				draft: z.boolean().default(false),
+				// Not shown on the page: standards the post covers beyond its tags, for structured data
+				// (schema.org `about`) and the /llms/<protocol>.txt bundles.
+				about: z.array(z.enum(standardIds)).default([]),
+				// Not shown on the page: extra search keywords for structured data.
+				keywords: z.array(z.string()).default([]),
 			}),
 	}),
 };

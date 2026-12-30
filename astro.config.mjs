@@ -105,6 +105,7 @@ export default defineConfig({
             { label: 'CAN bus', collapsed: true, items: [{ autogenerate: { directory: 'docs/protocols/can-bus' } }] },
             { label: 'CANopen', collapsed: true, items: [{ autogenerate: { directory: 'docs/protocols/canopen' } }] },
             { label: 'KNX', collapsed: true, items: [{ autogenerate: { directory: 'docs/protocols/knx' } }] },
+            { label: 'ADS', collapsed: true, items: [{ autogenerate: { directory: 'docs/protocols/ads' } }] },
           ],
         },
         {

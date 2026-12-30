@@ -1,0 +1,175 @@
+---
+title: Go library
+description: Use go-ads to talk Beckhoff ADS in Go, with a shared client, reads and writes by name, address or Go type, sum commands, notifications and reconnecting sessions, method calls, discovery and routes, files and services of the system, a server and router with simulated devices, Secure ADS, ADS over MQTT and serial lines, errors and observability.
+sidebar:
+  label: Go library
+  order: 1
+---
+
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+[go-ads](/projects/go-ads/) is a native Go implementation of ADS and AMS, the protocol of Beckhoff TwinCAT devices: a client, a server and a router, discovery, Secure ADS, files and the services of the system. The root module has no dependencies outside the standard library and no cgo; ADS over MQTT and over a serial line are separate modules. The reference for each symbol is the godoc on [pkg.go.dev](https://pkg.go.dev/github.com/otfabric/go-ads), and the repository's [API.md](https://github.com/otfabric/go-ads/blob/main/API.md) lists every package. This page follows v0.29.0.
+
+## Install
+
+```sh
+go get github.com/otfabric/go-ads
+```
+
+Go 1.26 or later. Until v1.0.0 a minor version may change the API; [RELEASE.md](https://github.com/otfabric/go-ads/blob/main/RELEASE.md) and [upgrading.md](https://github.com/otfabric/go-ads/blob/main/docs/upgrading.md) say how to migrate.
+
+| Package | Purpose |
+|---|---|
+| `client` | A connection to an AMS router, devices behind it, values by name, address or Go type, sum commands, notifications, sessions that reconnect, method calls, files and the services of the system |
+| `server` | One or several simulated devices, a router that forwards, programs at a local router, an authorizer |
+| `discovery` | Search, identify and add routes over UDP 48899; the responder for a device |
+| `connect` | Reach a device by its IP address alone, and add a route when you permit it |
+| `secure` | Who is trusted with Secure ADS: certificates, fingerprints, CAs and the login |
+| `ams`, `adscodec` | NetIDs, addresses and the AMS header; the ADS commands, symbols, types and return codes, without I/O |
+| `tmc` | Types and symbols of a TwinCAT project from its `.tmc` file |
+| `snapshot`, `bootproject` | Persistent variables and boot projects: save, compare, validate and restore |
+| `capture` | What a recording of ADS traffic has in it, and a recorder for a running client |
+| `adsmqtt`, `adsserial` | ADS over MQTT and over a serial line, each a module of its own |
+
+## Connect
+
+One `Client` is one TCP connection to one AMS router. Share it between goroutines and devices: a TwinCAT router keeps one connection for each IP address. The device needs a route for the client's NetID, which defaults to the local IPv4 address with `.1.1`.
+
+```go
+c, err := client.Dial(ctx, "192.0.2.10", client.WithLocalAddr(ams.Addr{NetID: me, Port: 33000}))
+if err != nil {
+	return err
+}
+defer c.Close()
+
+plc := c.Device(ams.Addr{NetID: netID, Port: 851}) // the first PLC runtime of TwinCAT 3
+info, err := plc.Info(ctx)   // ADS has no handshake: no answer usually means no route
+state, err := plc.State(ctx)
+```
+
+On the machine of a TwinCAT router no route is needed: `client.Dial(ctx, client.LocalRouterAddress(), client.WithRegistration(0))` takes a port of the local router. Without a NetID, `connect.Dial` asks the device for it over UDP and can add the route for you, which sends the device's password in clear and so needs an explicit option.
+
+## Values
+
+`client.Read[T]` and `client.Write[T]` access one symbol by name, as a Go type. The Go type is compared with the device's type table first: when a name, a type or a size does not fit, the error says which, and nothing is read or written.
+
+```go
+level, err := client.Read[int16](ctx, plc, "Main.level")
+err = client.Write[int16](ctx, plc, "Main.level", level+1)
+
+type Motor struct {
+	Speed float64
+	On    bool `ads:"bEnabled"` // the name in the PLC, when it is another one
+}
+types, err := plc.Types(ctx) // keep it: structures, arrays, enumerations, revision
+motor, err := client.Open[Motor](ctx, types, "Main.motor")
+defer motor.Close(ctx)
+value, err := motor.Read(ctx)
+
+speeds, err := client.ReadMany[float64](ctx, types, []string{"Main.motor.speed", "Main.pump.speed"})
+found, err := types.Find(ctx, "Main.*.speed")
+```
+
+With `any` in place of a struct, a structure is a `map[string]any`. `Device.ReadAddress` and `WriteAddress` reach the PLC memory without a symbol (`%MW10`, `%IX0.3`), and `Device.Read`, `Write` and `ReadWrite` any index group and offset. `ReadVariant`, `WriteMembers` and `WritePointer` cover the corners: a `VARIANT`, some members of a structure, a pointer.
+
+### Several at once
+
+`Device.SumRead`, `SumWrite` and `SumReadWrite` put many items in one command with a result for each; `ReadMany`, `WriteMany` and `ReadAll` use them by name, in as few commands as needed. A device without sum commands, such as Beckhoff's .NET server, is reached with `client.WithSingleRequests`. A sum command is not a transaction: some items can succeed when others fail, and `ItemsError` says which.
+
+### Online changes
+
+`client.Open` and the type table belong to one revision of the PLC program: symbol version, online-change counter and compile time. A variable checks the revision before each write and after each read and fails with `ErrStaleTypes` when it changed, so bytes are never written into a variable that has moved. This is best effort; [LIMITATIONS.md](https://github.com/otfabric/go-ads/blob/main/LIMITATIONS.md#behaviour-to-know-about) says what can go unnoticed.
+
+## Notifications and sessions
+
+```go
+level, err := client.Open[int16](ctx, types, "Main.level")
+sub, err := level.Subscribe(ctx, client.SubscribeRequest{Cycle: 100 * time.Millisecond}, func(s client.TypedSample[int16]) {
+	if s.Err != nil {
+		return // the bytes do not fit the type any more: the program changed
+	}
+	fmt.Println(s.Value)
+})
+```
+
+Each subscription has a queue with an overflow policy, and counts what it lost. A `Session` survives the connection: `client.DialSession` connects again after a loss with backoff, looks symbols up again, and its subscriptions come back, with a **gap** before the next sample whenever values may be missing. `Session.WatchRestarts` notices that TwinCAT started again behind a router that kept the connection.
+
+```go
+sess, err := client.DialSession(ctx, "192.0.2.10", client.Reconnect{MinWait: time.Second, MaxWait: 30 * time.Second}, client.WithLocalAddr(local))
+sub, err := sess.Subscribe(ctx, device, "Main.level", client.SubscribeRequest{}, func(u client.Update) {
+	if u.Gap != nil {
+		log.Print("gap: ", u.Gap.Reason)
+		return
+	}
+	// u.Sample.Data has the bytes as the device sent them
+})
+```
+
+## Methods
+
+A method of a function block with `TcRpcEnable` can be called with its inputs by name:
+
+```go
+result, err := plc.CallMethod(ctx, types, "Main.pump", "Start", map[string]any{"speed": 1200})
+// result.Return, result.Outputs["accepted"]
+```
+
+The call is sent once, and the revision is checked before and after. A call that ends without an answer is an unknown outcome, never a refusal, because the method may have run.
+
+## Errors that say what happened
+
+The client never sends a request twice. After a failure, the error says what is known:
+
+| Test | Means |
+|---|---|
+| `errors.AsType[adscodec.ReturnCode](err)` | The device answered and refused, with its return code, such as `CodeSymbolNotFound` |
+| `errors.Is(err, client.ErrNotSent)` | Nothing left the program: trying again cannot do it twice |
+| `errors.Is(err, client.ErrOutcomeUnknown)` | A timeout or a lost connection after the request left: read the value before writing again |
+
+[ERRORS.md](https://github.com/otfabric/go-ads/blob/main/ERRORS.md) lists every error and how to test for it.
+
+## Discovery, routes and connections
+
+`discovery.Search` finds TwinCAT devices with a broadcast on UDP 48899, `discovery.Identify` asks one, and `discovery.AddRoute` asks a device to add a route with a user name and password, which needs `discovery.InsecureSendPasswordInClear()`. `Device.Routes`, `AddRoute` and `RemoveRoute` manage the route table over ADS, through the system service. `connect.Dial` combines them and says, on failure, which step failed and what is known about the route.
+
+## Files and services of the system
+
+`Client.SystemService` reaches AMS port 10000: the state of the system, its target description, the files and boot files of the device, and its route table. `Files` reads, writes, appends, renames, deletes, lists and stats files, with a report of what was sent, acknowledged and verified (by size or SHA-256). The client also reaches the registry, the logger, licences, the real-time system and its tasks, the router, EtherCAT masters and slaves with CoE and SoE, NC axes and the hardware diagnosis. The layouts of several services come from one source only; [LIMITATIONS.md](https://github.com/otfabric/go-ads/blob/main/LIMITATIONS.md) marks them.
+
+## Server and router
+
+```go
+s, err := server.New(ams.Addr{NetID: device, Port: 851},
+	server.WithRoute(clientNetID, netip.MustParseAddr("192.0.2.20")),
+	server.WithInfo(adscodec.DeviceInfo{Name: "sim", Major: 1}))
+err = s.AddSymbol(server.Symbol{Name: "Main.level", Type: "INT", Writable: true, Data: binary.LittleEndian.AppendUint16(nil, 41)})
+err = s.ListenAndServe("0.0.0.0:48898") // server.DefaultAddress is on loopback
+```
+
+A server is one ADS device: symbols, types and memory areas, handlers for index groups and for methods, `VARIANT`s and pointers, notifications, files of a directory, and the services of the system that the application enables, each a function the application gives. It lets in only clients with a route, or every client with `server.InsecureAllowAnyClient`. `server.WithAuthorizer` can refuse any request by its class (read, write, control, subscribe, file, method, route) and by who sent it, item by item in a sum command; with Secure ADS the identity is verified, on plain ADS it is only claimed. `AddSymbols` loads the types and symbols of a `.tmc` file, so an HMI or a test runs against the real program's interface without the machine.
+
+A `Router` serves several devices behind one address, can register programs of the same machine like a TwinCAT router, and with `Router.Forward` lets named clients reach devices on other machines over one connection.
+
+## Secure ADS
+
+`client.WithTLS` and `server.WithTLS` take a `secure.Client` or `secure.Server`: the own certificate, and the routers or peers that are trusted by fingerprint or by CA and name. `client.RegisterSecure` sends a user and a password once, over TLS, after the certificate matched, so the device adds the first route; `Dial` never sends a password. `Client.Secure` says what is known about the router at the other end.
+
+<Aside type="caution" title="TwinCAT routers and TLS">
+A TwinCAT 3.1.4026 router with its default settings offers TLS 1.2 with two DHE-CBC cipher suites that Go does not have, so it refuses the connection. Set the router to TLS 1.3 in `StaticRoutes.xml` and use `TLS13Only`. Secure ADS was tested with Beckhoff's .NET router and AdsLib, not with a TwinCAT router: see [LIMITATIONS.md](https://github.com/otfabric/go-ads/blob/main/LIMITATIONS.md#secure-ads).
+</Aside>
+
+## ADS over MQTT and serial lines
+
+[adsmqtt](https://github.com/otfabric/go-ads/tree/main/adsmqtt) makes a client or a server a station at an MQTT broker, as TwinCAT's ADS over MQTT does, with TLS to the broker. It was tested with Beckhoff's .NET packages 7.0.172, the last with ADS over MQTT, and with aioads. [adsserial](https://github.com/otfabric/go-ads/tree/main/adsserial) carries ADS over a serial line on [go-serial](/projects/go-serial/), as Beckhoff specifies it; no other implementation has it and no device was asked, so it is tested with itself and the example in the specification.
+
+## Operations
+
+- `snapshot` saves the persistent variables of a PLC to a file, compares two snapshots, validates one against a PLC and restores what differs, after a backup, with a verification.
+- `bootproject` keeps the boot project of a device in an archive with checksums, compares it and puts it back.
+- `capture` explains a recording of ADS traffic: who asked what, how long it took and what failed; its recorder does the same for a running client and writes a file for Wireshark.
+
+## Observability
+
+`Client.Stats`, `Session.Stats` and `Server.Stats` return counters, how requests ended and a histogram of answer times. Clients, servers, discovery and the transports take a `*slog.Logger`, and the server reports events, such as a client refused for its route or its certificate, with a `Cause` to compare. See [OBSERVABILITY.md](https://github.com/otfabric/go-ads/blob/main/OBSERVABILITY.md).
+
+<LinkCard title="Testing and interop" description="What go-ads has been validated against, and what not yet." href="/docs/protocols/ads/testing/" />

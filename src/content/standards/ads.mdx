@@ -1,0 +1,117 @@
+---
+kind: protocol
+name: "ADS"
+standard: "Beckhoff ADS (Automation Device Specification) and AMS, documented in Beckhoff Information System; ADS over EtherCAT (AoE) in ETG.1020"
+summary: "The protocol of Beckhoff TwinCAT controllers: programs read and write PLC variables by name or address, subscribe to changes, call methods and use the services of the system through an AMS router, over TCP, with Secure ADS over TLS, over MQTT and on serial lines."
+order: 17
+facts:
+  - { label: 'Transport', value: 'AMS/TCP on port 48898; Secure ADS over TLS on 8016; discovery and routes over UDP 48899; also MQTT and serial' }
+  - { label: 'Addressing', value: 'AMS NetID (six numbers) and AMS port, such as 851 for the first PLC runtime of TwinCAT 3' }
+  - { label: 'Library', value: 'go-ads' }
+  - { label: 'CLI', value: 'adsctl' }
+  - { label: 'Interop', value: 'ads-interop v0.14.0' }
+icon: go-ads
+docs: /docs/protocols/ads/
+layers:
+  - label: 'Application'
+    items:
+      - { name: 'Symbols, type table, sum commands, notifications, method calls (TcRpcEnable)', id: 'ads', note: 'go-ads' }
+      - { name: 'Services of the system: files, registry, logger, licences, real-time, EtherCAT', note: 'go-ads' }
+  - label: 'ADS'
+    items:
+      - { name: 'Nine commands: device info, read, write, read state, write control, notifications, read-write', note: 'go-ads' }
+  - label: 'AMS'
+    items:
+      - { name: 'AMS header: NetID, port, command, invoke ID; routes and AMS routers', note: 'go-ads' }
+  - label: 'Transport'
+    items:
+      - { name: 'AMS/TCP and Secure ADS (TLS); UDP discovery and routes', note: 'go-ads' }
+      - { name: 'ADS over MQTT and over a serial line', note: 'go-ads (adsmqtt, adsserial)' }
+      - { name: 'ADS over EtherCAT (AoE) mailbox', note: 'not implemented' }
+---
+
+import Callout from '../../components/Callout.astro';
+
+ADS, the Automation Device Specification, is how programs talk to Beckhoff TwinCAT, the automation software that turns an industrial PC into a PLC, a motion controller and an I/O master at once. TwinCAT treats each of its parts as a device with an address of its own: the PLC runtimes, the NC, the system service, the logger. An **AMS router** on every TwinCAT machine passes messages between them, and to other machines. A dashboard that shows a temperature, a historian that logs a line, an MES that writes a recipe and a script that changes a setpoint all do it over ADS.
+
+AMS is the envelope and ADS the letter. An address is an **AMS NetID**, six numbers that name the machine and often look like an IP address with `.1.1` behind it, and an **AMS port** that names the part, such as `851` for the first PLC runtime of TwinCAT 3. ADS itself has only nine commands: device information, read, write, read state, write control, add and delete a notification, the notification itself, and read-write. Everything else, from reading a variable by name to the registry of the device, is one of those commands with a special index group. A device answers only clients that it has a **route** for, and plain ADS has no encryption and no authentication; **Secure ADS** puts it in TLS with certificates.
+
+## Where you meet it
+
+- Machines and production lines built on Beckhoff industrial PCs and embedded controllers, from packaging and woodworking to semiconductor tools and stage technology
+- Wind turbines, solar and battery plants and building automation, where TwinCAT controllers run the plant and SCADA, historians and cloud gateways read their variables
+- Test benches and laboratories, where Python, .NET and Node.js scripts drive a TwinCAT PLC
+- Commissioning and service: finding controllers, adding routes, reading and watching variables, saving persistent data and boot projects
+
+## Quickstart
+
+### From the command line
+
+Install `adsctl` with `curl -fsSL https://get.otfabric.io/adsctl | sh`, or on Windows `irm https://get.otfabric.io/adsctl.ps1 | iex` ([all install options](/docs/install/)):
+
+```sh
+# The router of the device, and the AMS address of its first PLC runtime
+export ADSCTL_HOST=192.0.2.10 ADSCTL_TARGET=192.0.2.10.1.1:851
+
+adsctl discover                          # the TwinCAT devices on this network
+adsctl info                              # name, version and state
+adsctl symbols motor                     # the symbols with "motor" in their name
+adsctl read Main.counter Main.speed      # values by name
+adsctl read Main.motor                   # a structure, as JSON
+adsctl watch Main.counter                # a line for every change
+adsctl write Main.setpoint 21.5 --yes    # change a variable
+
+# A simulated device to try all of this against
+adsctl serve --route 127.0.0.1.1.1=127.0.0.1 --symbol Main.counter:INT:rw=5
+```
+
+A command that can change a device sends nothing without `--yes`, and adsctl never repeats a request: after a failed write, the error says whether the change was not sent, refused, accepted or possibly made. `adsctl doctor` walks the way to a device step by step when the first attempt gets no answer.
+
+### From Go
+
+```sh
+go get github.com/otfabric/go-ads
+```
+
+Read and write PLC variables by name (abridged from the go-ads README):
+
+```go title="main.go"
+c, err := client.Dial(ctx, "192.0.2.10", client.WithLocalAddr(local)) // the device needs a route for local
+if err != nil {
+	return err
+}
+defer c.Close()
+
+plc := c.Device(ams.Addr{NetID: netID, Port: 851})
+level, err := client.Read[int16](ctx, plc, "Main.level")
+err = client.Write[int16](ctx, plc, "Main.level", level+1)
+
+// A structure of the PLC as a Go struct, checked against the device's type table first.
+type Motor struct {
+	Speed float64
+	On    bool `ads:"bEnabled"`
+}
+types, err := plc.Types(ctx)
+motor, err := client.Open[Motor](ctx, types, "Main.motor")
+```
+
+The same library runs the other side: a simulated device or several behind one router, with symbols, types, notifications, method handlers, files and services of the system, which Beckhoff's own .NET client, AdsLib, pyads and ads-client connect to like to a TwinCAT controller.
+
+## What go-ads and adsctl support
+
+| | |
+|---|---|
+| Values | Read and write by name, handle or address (`%MW10`), structures, arrays, enumerations, unions and `VARIANT`s, as Go types checked against the device's type table |
+| Several at once | Sum read, write and read-write (0xF080 to 0xF086), with a result for each item |
+| Notifications | Cyclic and on change, sessions that reconnect, notice a restart or an online change and report each gap |
+| Methods | Calls of PLC methods with `TcRpcEnable`, with an outcome that never claims a refused call did not run |
+| Routes and discovery | UDP search and identify, adding routes, the route table over ADS, connecting by IP address alone |
+| Services of the system | Files, registry, logger, licences, real-time system, router, EtherCAT masters and slaves, CoE and SoE, NC axes, hardware diagnosis |
+| Server and router | One or several simulated devices, a router that forwards to devices on other machines, an authorizer for every request, an allow list of clients |
+| Operations | Persistent-data snapshots and boot-project backups to compare and restore, `.tmc` project files, explaining recordings of ADS traffic |
+| Transports | AMS/TCP, Secure ADS with certificates or fingerprints, ADS over MQTT (`adsmqtt`), ADS over a serial line (`adsserial`) |
+| Not covered | ADS over EtherCAT (AoE) on the wire, pre-shared keys for Secure ADS, bit fields of more than one bit; no test with a TwinCAT runtime or a Beckhoff device yet |
+
+<Callout type="note" title="Early versions, interoperability tested">
+go-ads v0.29.0, adsctl v0.23.1 and ads-interop v0.14.0 are pre-1.0. go-ads is tested in both directions against eight independent ADS implementations packaged by [ads-interop](https://github.com/otfabric/ads-interop): Beckhoff's .NET packages (8.0.123, and 7.0.172 for ADS over MQTT) and its AdsLib in C++, ads-rs (Rust), ads-client (Node.js), ads-async and aioads (Python), Apache PLC4X (Java) and pyads. Among themselves the references pass 2,727 cases of the matrix with 763 documented differences and none failing, and Secure ADS runs with Beckhoff's .NET router and AdsLib. No TwinCAT runtime or Beckhoff device has been tested yet: what TwinCAT does is checked only against recordings that others made of real devices. That is interoperability, not conformance, and no certification exists for ADS. Beckhoff and TwinCAT are trademarks of Beckhoff Automation; the projects are independent and not endorsed by it. Plain ADS has no authentication and no encryption, so keep it on protected networks.
+</Callout>
