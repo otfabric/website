@@ -8,7 +8,7 @@ sidebar:
 
 import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-[go-opcua](https://github.com/otfabric/go-opcua) is OPC UA for Go: client, server, PubSub and OPC UA FX in one module. Client and server run over UA-TCP, WebSockets and HTTPS, with the OPC UA Binary encoding and the UA JSON mappings of WebSockets and HTTPS. It has no cgo. Cryptography is the Go standard library, plus ChaCha20-Poly1305 from `golang.org/x/crypto`, Ed448 and X448 from `cloudflare/circl`, and the Brainpool curves from `ProtonMail/go-crypto`. This page describes v1.98.0.
+[go-opcua](https://github.com/otfabric/go-opcua) is OPC UA for Go: client, server, PubSub and OPC UA FX in one module. Client and server run over UA-TCP, WebSockets and HTTPS, with the OPC UA Binary encoding and the UA JSON mappings of WebSockets and HTTPS. It has no cgo. Cryptography is the Go standard library, plus ChaCha20-Poly1305 from `golang.org/x/crypto`, Ed448 and X448 from `cloudflare/circl`, and the Brainpool curves from `ProtonMail/go-crypto`. This page describes v1.98.1.
 
 ## Install
 
@@ -484,7 +484,7 @@ func main() {
 }
 ```
 
-After changing a value, call `srv.ChangeNotification(nodeID)`: the server samples a monitored item when a change is reported, and does not poll value functions. `server.NewMapNamespace` is a simpler key/value namespace that notifies on `SetValue`. `RegisterMethod` adds method handlers, `ImportNodeSetXML` loads NodeSet2 models, `EmitBaseEvent` emits events, and `SetHistorian(server.NewHistorian())` enables HistoryRead (raw, modified, at-time and processed) and HistoryUpdate. `Node.SetMethodArguments` gives a method its InputArguments and OutputArguments, which the Call service then checks.
+After changing a value, call `srv.ChangeNotification(nodeID)`: the server samples a monitored item when a change is reported, and does not poll value functions. Since v1.98.1 the server reports the changes of its own ServerStatus the same way: a state set with `SetServerState` at once, the clock once a second. `server.NewMapNamespace` is a simpler key/value namespace that notifies on `SetValue`. `RegisterMethod` adds method handlers, `ImportNodeSetXML` loads NodeSet2 models, `EmitBaseEvent` emits events, and `SetHistorian(server.NewHistorian())` enables HistoryRead (raw, modified, at-time and processed) and HistoryUpdate. `Node.SetMethodArguments` gives a method its InputArguments and OutputArguments, which the Call service then checks.
 
 **More of the server.**
 
