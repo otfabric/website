@@ -10,7 +10,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 OPC UA FX (Field eXchange, UAFX) is the part of OPC UA that connects controllers and devices with each other, not only with a supervisory client. It is published as OPC 10000-81 (Connecting Devices and Information Model) by the OPC Foundation's Field Level Communications initiative. A device describes what it can exchange in a standard information model, an engineering tool or a **ConnectionManager** configures the connections, and the data then flows over [PubSub](/docs/protocols/opc-ua/pubsub/) without a session in between.
 
-[go-opcua](/projects/go-opcua/) reads and serves the UAFX information model, establishes and closes connections, and runs a ConnectionManager, all against OPC 10000-81 version 1.00.04. [opcuactl](/projects/opcuactl/) has an `fx` command group for the same work from a terminal. This page describes go-opcua v1.49.1 and opcuactl v0.29.0.
+[go-opcua](/projects/go-opcua/) reads and serves the UAFX information model, establishes and closes connections, and runs a ConnectionManager, all against OPC 10000-81 version 1.00.04. [opcuactl](/projects/opcuactl/) has an `fx` command group for the same work from a terminal. This page describes go-opcua v1.98.0 and opcuactl v0.58.1.
 
 <Aside type="note" title="Tested Go to Go">
 None of the reference stacks in [opcua-interop](/docs/protocols/opc-ua/testing/) implements UAFX, so go-opcua's UAFX support is tested against go-opcua only: unit, end-to-end, crash, chaos and fuzz tests, with every RSA and ECC security policy. None of the profiles of OPC 10000-84 is claimed.
@@ -95,7 +95,7 @@ _ = srv.Start(ctx)
 The server tracks the Status and health of each endpoint, cleans up endpoints whose CleanupTimeout ran out, serves ControlGroups with the LockingServices of OPC 10000-100, and keeps an AutomationComponentLog (OPC 10000-26) of the calls. With a store (`ConnectionOptions.Store`, package `uafx/fxstore`) an AutomationComponent supports persistent endpoints: they are restored after a restart at the same NodeIds, with their control, their communication and the ConfigurationData stored with SetStoredVariables.
 
 <Aside type="caution" title="Roles">
-Since go-opcua v1.44.0 EstablishConnections and CloseConnections act with the rights of their caller, and since v1.45.0 the UAFX logs need SecurityAdmin, ConfigureAdmin or ConnectionAdmin. Give the engineering tool or ConnectionManager that establishes connections the ConnectionAdmin role, and connect it over SignAndEncrypt: a request with an inline credential, such as a broker password, is refused over a channel that is not encrypted.
+Since go-opcua v1.50.0 only the ConnectionAdmin role may call EstablishConnections and CloseConnections, as Part 81 §6.2.4.1 recommends; other sessions get `Bad_UserAccessDenied`. RolePermissions of your own on the Methods replace that default. The calls act with the rights of their caller, so the PubSub they configure needs ConfigureAdmin as well, and since v1.54.0 locking a ControlGroup that nobody controls needs ConnectionAdmin too. The UAFX logs need SecurityAdmin, ConfigureAdmin or ConnectionAdmin. Grant the roles to the engineering tool or ConnectionManager with `server.WithRoleMapper` (`ns.ConnectionAdmin()` is the NodeId of the role), and connect it over SignAndEncrypt: a request with an inline credential, such as a broker password, is refused over a channel that is not encrypted.
 </Aside>
 
 ## Establishing connections
@@ -119,8 +119,13 @@ communicationConfigurations:
 ```
 
 ```sh
-opcuactl fx connect -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" --request connect.yaml --yes
-opcuactl fx close -e opc.tcp://localhost:4840 --ac "ns=2;i=1000" "ns=2;i=5001" --remove --yes
+# A user with the roles ConnectionAdmin and ConfigureAdmin
+FX=(-e opc.tcp://plc:4840 --security-policy Basic256Sha256 --security-mode SignAndEncrypt
+    --cert client.pem --key client.key --trusted-cert plc.pem
+    --auth username --username engineer --password-file engineer.txt)
+
+opcuactl fx connect "${FX[@]}" --ac "ns=2;i=1000" --request connect.yaml --yes
+opcuactl fx close "${FX[@]}" --ac "ns=2;i=1000" "ns=2;i=5001" --remove --yes
 ```
 
 In Go, `uafx.EstablishConnections` and `uafx.CloseConnections` call the same Methods. When a command fails, the server aborts the call and returns Uncertain, with a result per element that shows which one failed; opcuactl then exits 6. A persistent endpoint (`persistent: true`) needs a negative CleanupTimeout, as §6.6.2 asks.
@@ -132,24 +137,29 @@ Package `uafx/fxcm` is a ConnectionManager as a Go library. `NewConfig` validate
 With a store, a ConnectionManager keeps its sets, its endpoint records and a journal of its runs. After a restart it proves its records against the AutomationComponents again, finishes the work it owes, and keeps proven endpoints in place. What it cannot prove it reports and never closes. The library's crash tests kill it at each failure window of the journal and check what it does after a restart.
 
 ```sh
+# A user with the role ConfigureAdmin, which edit, import and process need
+CM=(-e opc.tcp://line-manager:4856 --security-policy Basic256Sha256 --security-mode SignAndEncrypt
+    --cert client.pem --key client.key --trusted-cert line-manager.pem
+    --auth username --username engineer --password-file engineer.txt)
+
 # The sets of a ConnectionManager, with their state and the result per connection
-opcuactl fx cm list -e opc.tcp://localhost:4856
+opcuactl fx cm list "${CM[@]}"
 
 # Add the sets of a ConnectionConfigurationSet file, all or nothing
-opcuactl fx cm import -e opc.tcp://localhost:4856 --file sets.bin --op add --require-complete --yes
+opcuactl fx cm import "${CM[@]}" --file sets.bin --op add --require-complete --yes
 
 # Change a configurable Variable of a set and commit it as the next Version
-opcuactl fx cm edit -e opc.tcp://localhost:4856 Plant/Line1 --write Flow/PublishingInterval=250 --yes
+opcuactl fx cm edit "${CM[@]}" Plant/Line1 --write Flow/PublishingInterval=250 --yes
 
 # Establish the connections of a set and wait for the outcome
-opcuactl fx cm process -e opc.tcp://localhost:4856 --action establish-enabled Plant/Line1 --wait 30s --yes
+opcuactl fx cm process "${CM[@]}" --action establish-enabled Plant/Line1 --wait 30s --yes
 ```
 
 `fx cm export` reads the sets back as a file, and `fx vars list`, `set` and `clear` work with the configuration Variables a FunctionalEntity keeps over a power cycle (§6.4.6).
 
 ## Try it
 
-From a checkout of the go-opcua repository, runnable examples are at hand: `examples/uafx/server` serves an AutomationComponent with a drive as its Asset and a Motion FunctionalEntity with a preconfigured endpoint, `examples/uafx/cm` runs a ConnectionManager, and `examples/uafx/inspect` prints the report of `Inspect`.
+From a checkout of the go-opcua repository, runnable examples are at hand: `examples/uafx/server` serves an AutomationComponent with a drive as its Asset and a Motion FunctionalEntity with a preconfigured endpoint, `examples/uafx/cm` runs a ConnectionManager, and `examples/uafx/inspect` prints the report of `Inspect`. The example servers have no security and give every session the roles it needs, so run them on your own machine only.
 
 ```sh
 go run ./examples/uafx/server -port 4855 &

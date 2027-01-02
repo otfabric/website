@@ -10,7 +10,7 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 OPC UA PubSub (IEC 62541-14, "Part 14") sends data from publishers to any number of subscribers without sessions. A publisher samples a set of values at a fixed interval and sends it as a message over UDP, raw Ethernet or a message broker; subscribers take the messages they are interested in from what arrives. It complements client/server: PubSub fans data out to many receivers, and into IT and cloud systems through MQTT or AMQP, while client/server stays the way to browse, write, call methods and configure.
 
-[go-opcua](/projects/go-opcua/) implements both sides, standalone or inside its server, and [opcuactl](/projects/opcuactl/) has a `pubsub` command group to listen, publish, discover and configure from a terminal. This page describes go-opcua v1.49.1 and opcuactl v0.29.0.
+[go-opcua](/projects/go-opcua/) implements both sides, standalone or inside its server, and [opcuactl](/projects/opcuactl/) has a `pubsub` command group to listen, publish, discover and configure from a terminal. This page describes go-opcua v1.98.0 and opcuactl v0.58.1.
 
 ## The model
 
@@ -102,6 +102,8 @@ The configuration is the standard `ua.PubSubConfigurationDataType`, with builder
 
 `Start` opens the transports in the background. `ps.Ready(ctx)` waits until every connection has opened its transport and made its subscriptions (readers, discovery, Actions), so a message sent right after it is not missed; an unreachable broker keeps it waiting until `ctx` ends. `DataSource` is an interface, so values can come from anywhere. `KeyFrameCount` on a writer sends delta frames between key frames, and `KeepAliveTime` on a group sends keep-alives. go-opcua speaks MQTT 3.1.1 unless asked for 5.0; `BestAvailable` tries 5.0 and falls back.
 
+**Slow application code does not stop the runtime.** The handlers of a DataSetReader run on a goroutine of that reader, in the order of its DataSets, so they never delay reception or other readers. When more than 256 DataSets (or about 16 MiB) wait, the oldest are dropped and counted in `Counters.DataSetsDropped`, and `ReceivedDataSet.Gap` tells the handler how many it missed. A `DataSource` has 10 s to answer and a write of received fields 10 s to finish (`WithDataSourceTimeout`, `WithTargetWriteTimeout`). `Close` waits up to 10 s for your callbacks and then returns `pubsub.ErrCloseTimeout`.
+
 **Inside a server.** `server.WithPubSub(cfg)` runs the runtime in a go-opcua server: PublishedDataItems read variables of the address space, PublishedEvents publish the events the server emits, and readers with TargetVariables write received fields to variables. The configuration appears under `Objects/Server/PublishSubscribe`, where clients can change it with the standard methods (AddConnection, AddWriterGroup, AddDataSetWriter and so on) and read the PubSubConfiguration file. The library's `examples/pubsub/server` publishes a variable and subscribes to it again.
 
 ## Security and keys
@@ -116,7 +118,7 @@ UADP messages are secured per WriterGroup: Sign or SignAndEncrypt with PubSub-Ae
 
 A go-opcua server becomes an SKS with `EnableSecurityKeyService` and accepts pushed keys with `EnableSecurityKeyPush`. A secured writer group sends nothing until it has keys; a reader refuses messages with unknown tokens, bad signatures, a MessageNonce sequence number that is not newer than the last one, or weaker security than its group requires.
 
-The SKS also has the push model of Part 14 §8.6: `security.KeyPusher` pushes the keys of SecurityGroups with SetSecurityKeys to push targets over SignAndEncrypt, at every key change and again after a failure. Administrators manage SecurityGroups and their folders at run time (AddSecurityGroup, RemoveSecurityGroup, AddSecurityGroupFolder), and InvalidateKeys and ForceKeyRotation end a compromised key. The keys and groups of the SKS survive a restart with `pubsub/sksstore`.
+The SKS also has the push model of Part 14 §8.6: `security.KeyPusher` pushes the keys of SecurityGroups with SetSecurityKeys to push targets over SignAndEncrypt, at every key change and again after a failure. Administrators manage SecurityGroups and their folders at run time (AddSecurityGroup, RemoveSecurityGroup, AddSecurityGroupFolder), and InvalidateKeys and ForceKeyRotation end a compromised key. The keys and groups of the SKS survive a restart with `pubsub/sksstore`. A key service keeps at most 256 SecurityGroups and 64 MiB of keys and configuration by default (`security.WithMaxSecurityGroups`, `security.WithMaxKeyBytes`).
 
 <Aside type="caution" title="JSON has no message security">
 JSON NetworkMessages are never signed or encrypted by PubSub. Over a broker, protect them with TLS (`mqtts://`, `amqps://`) and the broker's access control.
@@ -183,4 +185,4 @@ A test publisher on a production multicast group or broker topic feeds whatever 
 
 ## Interoperability
 
-go-opcua's PubSub is interop-tested in both directions against open62541 v1.5.10 (UDP unicast and multicast, Ethernet, MQTT through Mosquitto, the SKS and the PublishSubscribe methods) and the Opc.Ua.PubSub runtime of UA-.NETStandard 2.0.2 (UDP, MQTT, message security, chunks, UADP discovery, the state of readers), using the PubSub support of the [opcua-interop](/projects/opcua-interop/) images. AMQP is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis, because no reference stack in the suite has AMQP. Eclipse Milo, async-opcua and opcua-asyncio have no PubSub in the suite, and PubSub is a commercial add-on for node-opcua. Details are on the [testing page](/docs/protocols/opc-ua/testing/).
+go-opcua's PubSub is interop-tested in both directions against open62541 v1.5.11 (UDP unicast and multicast, Ethernet, MQTT through Mosquitto, the SKS and the PublishSubscribe methods) and the Opc.Ua.PubSub runtime of UA-.NETStandard 2.0.4 (UDP, MQTT, message security, chunks, UADP discovery, the state of readers), using the PubSub support of the [opcua-interop](/projects/opcua-interop/) images. AMQP is tested go-opcua to go-opcua through RabbitMQ 4 and ActiveMQ Artemis, because no reference stack in the suite has AMQP. Eclipse Milo, async-opcua, opcua-asyncio and awcullen/opcua have no PubSub in the suite, and PubSub is a commercial add-on for node-opcua. Details are on the [testing page](/docs/protocols/opc-ua/testing/).

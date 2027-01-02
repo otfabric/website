@@ -11,7 +11,7 @@ facts:
   - { label: 'Library', value: 'go-opcua' }
   - { label: 'CLI', value: 'opcuactl' }
   - { label: 'Field exchange', value: 'OPC UA FX (Part 81)' }
-  - { label: 'Interop', value: 'opcua-interop v0.23.1' }
+  - { label: 'Interop', value: 'opcua-interop v0.29.1' }
 icon: go-opcua
 docs: /docs/protocols/opc-ua/
 ---
@@ -52,7 +52,7 @@ opcuactl browse children -e opc.tcp://localhost:4840
 opcuactl get value -e opc.tcp://localhost:4840 -n i=2258
 
 # Monitor live value changes
-opcuactl monitor value -e opc.tcp://localhost:4840 -n i=2258
+opcuactl monitor value -e opc.tcp://localhost:4840 -n "ns=1;s=Demo.Counter"
 
 # List active alarms (ConditionRefresh)
 opcuactl alarms list -e opc.tcp://localhost:4840
@@ -134,4 +134,4 @@ func main() {
 
 ## Interoperability
 
-[opcua-interop](https://github.com/otfabric/opcua-interop) runs go-opcua in every applicable client and server direction against six independent stacks: open62541 (C), Eclipse Milo (Java), async-opcua (Rust), the OPC Foundation's UA-.NETStandard (C#), node-opcua (TypeScript) and opcua-asyncio (Python). Every peer client also manages the go-opcua server's certificates (push model) and pulls from its Global Discovery Server, and reads, pages, filters and edits its event history. PubSub is tested against open62541 and UA-.NETStandard, and UA JSON over WebSockets and HTTPS against UA-.NETStandard, the only peer that has it. OPC UA FX is tested Go to Go, since no reference stack implements it yet. opcua-interop also publishes go-opcua as an image for others to test against. The [testing page](/docs/protocols/opc-ua/testing/) has the evidence and what is still open.
+[opcua-interop](https://github.com/otfabric/opcua-interop) runs go-opcua in every applicable client and server direction against seven independent stacks: open62541 (C), Eclipse Milo (Java), async-opcua (Rust), the OPC Foundation's UA-.NETStandard (C#), node-opcua (TypeScript), opcua-asyncio (Python) and awcullen/opcua (Go). All seven clients read, page, filter and edit the event history of the go-opcua server and work with its alarms; the first six also manage its certificates (push model), and five pull from its Global Discovery Server. PubSub is tested against open62541 and UA-.NETStandard, and UA JSON over WebSockets and HTTPS against UA-.NETStandard, the only peer that has it. OPC UA FX is tested Go to Go, since no reference stack implements it yet. opcua-interop also publishes go-opcua as an image for others to test against. The [testing page](/docs/protocols/opc-ua/testing/) has the evidence and what is still open.
