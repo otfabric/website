@@ -8,7 +8,7 @@ sidebar:
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-OT Fabric tests its OPC UA implementation against seven independent stacks rather than only against itself. [opcua-interop](https://github.com/otfabric/opcua-interop) packages the reference stacks as Docker images; [go-opcua](https://github.com/otfabric/go-opcua) owns the test cases and the published compatibility claims. This page describes opcua-interop v0.29.1 and go-opcua v1.98.0.
+OT Fabric tests its OPC UA implementation against seven independent stacks rather than only against itself. [opcua-interop](https://github.com/otfabric/opcua-interop) packages the reference stacks as Docker images; [go-opcua](https://github.com/otfabric/go-opcua) owns the test cases and the published compatibility claims. This page describes opcua-interop v0.29.1 and go-opcua v1.98.1.
 
 ## Reference stacks
 
@@ -24,7 +24,7 @@ OT Fabric tests its OPC UA implementation against seven independent stacks rathe
 | o6-python | Python over C | o6-python 3.1.2 (AGPL edition, built from source) on open62541 master `7a932c1d`, CPython 3.15 | Added in opcua-interop v0.24.0. A Python layer over open62541, not an independent engine: its results show that go-opcua works with o6, and each finding is attributed to the open62541 core or to o6's Python layer |
 | UA-.NETStandard GDS (`dotnet-gds`) | C# | UA-.NETStandard 2.0.4 with `Opc.Ua.Gds.Server` and `Opc.Ua.Gds.Client` | The reference Global Discovery Server and GDS pull client, in an image of its own |
 
-The images are `ghcr.io/otfabric/opcua-interop-<adapter>:<version>` (`open62541`, `milo`, `async-opcua`, `dotnet`, `node-opcua`, `asyncua`, `awcullen`, `o6-python` and `dotnet-gds`), for linux/amd64 and linux/arm64. Tags are immutable, and go-opcua pins all nine by digest: v1.98.0 was released against v0.29.0, and its `main` branch runs against **v0.29.1**, the current release. Since v0.18.0 a run writes `reports/results.json` in the organisation's interop-result-v1 format, and known deviations are reported as known, never as passes. The container contract is at version 1.2: since v0.21.0 an adapter reports decoded structures field by field (`structured-values`) and the server certificate of each endpoint, since v0.22.0 the UA-.NETStandard client can run a session over the UA JSON mappings, and since v0.29.0 clients can read modified, at-time and aggregated history and update values (`history-data`).
+The images are `ghcr.io/otfabric/opcua-interop-<adapter>:<version>` (`open62541`, `milo`, `async-opcua`, `dotnet`, `node-opcua`, `asyncua`, `awcullen`, `o6-python` and `dotnet-gds`), for linux/amd64 and linux/arm64. Tags are immutable, and go-opcua pins all nine by digest: v1.98.1 was released against **v0.29.1**, the current release. Since v0.18.0 a run writes `reports/results.json` in the organisation's interop-result-v1 format, and known deviations are reported as known, never as passes. The container contract is at version 1.2: since v0.21.0 an adapter reports decoded structures field by field (`structured-values`) and the server certificate of each endpoint, since v0.22.0 the UA-.NETStandard client can run a session over the UA JSON mappings, and since v0.29.0 clients can read modified, at-time and aggregated history and update values (`history-data`).
 
 Each image has the same modes: `server` (start a server from a fixture), `client` (run one probe operation), `test`, `validate-fixture` and `print-capabilities`. An Eclipse Mosquitto broker, pinned by digest, carries the MQTT PubSub tests.
 

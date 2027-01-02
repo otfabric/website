@@ -1232,10 +1232,10 @@
    "historySince": "2026",
    "lastCommit": "2027-01-02",
    "release": {
-    "version": "v1.98.0",
-    "date": "2027-01-01",
+    "version": "v1.98.1",
+    "date": "2027-01-02",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.98.0.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.98.1.info"
    },
    "roles": [
     "client",
