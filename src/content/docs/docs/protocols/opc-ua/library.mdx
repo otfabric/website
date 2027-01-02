@@ -8,7 +8,7 @@ sidebar:
 
 import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-[go-opcua](https://github.com/otfabric/go-opcua) is OPC UA for Go: client, server, PubSub and OPC UA FX in one module. Client and server run over UA-TCP, WebSockets and HTTPS, with the OPC UA Binary encoding and the UA JSON mappings of WebSockets and HTTPS. It has no cgo. Cryptography is the Go standard library, plus ChaCha20-Poly1305 from `golang.org/x/crypto`, Ed448 and X448 from `cloudflare/circl`, and the Brainpool curves from `ProtonMail/go-crypto`. This page describes v1.49.1.
+[go-opcua](https://github.com/otfabric/go-opcua) is OPC UA for Go: client, server, PubSub and OPC UA FX in one module. Client and server run over UA-TCP, WebSockets and HTTPS, with the OPC UA Binary encoding and the UA JSON mappings of WebSockets and HTTPS. It has no cgo. Cryptography is the Go standard library, plus ChaCha20-Poly1305 from `golang.org/x/crypto`, Ed448 and X448 from `cloudflare/circl`, and the Brainpool curves from `ProtonMail/go-crypto`. This page describes v1.98.0.
 
 ## Install
 
@@ -43,7 +43,7 @@ Go 1.26 or later is required; CI tests Go 1.26 and 1.27. The packages you will u
 <Aside type="caution" title="Secure by default since v1.29.0">
 `NewClient` refuses a client without message security over `opc.tcp` (`errors.ErrInsecureNotAllowed`), however policy None is reached: no options, `SecurityPolicy("None")`, or a None endpoint given to `SecurityFromEndpoint`. Add `opcua.InsecureNoSecurity()` to opt in. Server certificates are checked against `TrustedCertificates` only, never the system CA pool, so a secured client needs `TrustedCertificates` (or `InsecureSkipVerify()` for development), and a server that presents no certificate under Sign or SignAndEncrypt is refused (`errors.ErrNoCertificate`). Discovery (`GetEndpoints`, `FindServers`, `FindServersOnNetwork`) and `opc.wss` and `opc.https`, which TLS secures, need no opt-in.
 
-Later releases tightened this further. Since v1.43.0 the obsolete policies Basic128Rsa15 and Basic256 are used only when `opcua.AllowObsoleteSecurityPolicies` names them, a certificate issued by a CA is accepted only with a current revocation list of every CA in its chain, on both sides, and a server enforces the RolePermissions of its nodes under every access controller. Since v1.45.0 certificate requests, private keys and inline credentials (a broker password in a PubSub configuration, for example) are sent only over an encrypted channel. Read the [upgrading guide](https://github.com/otfabric/go-opcua/blob/main/docs/upgrading.md) before moving across these versions.
+Later releases tightened this further. **Since v1.50.0 a server without a trust list trusts no client:** every channel with a security policy other than None is refused with `Bad_SecurityChecksFailed` until the server has `WithClientTrustList`, `WithClientCertificateTrustList`, `WithClientCertificateValidator` or `WithPushManagement`; `WithInsecureAcceptUntrustedClientCertificates()` restores the old behaviour for an isolated test network. Since v1.43.0 the obsolete policies Basic128Rsa15 and Basic256 are used only when `opcua.AllowObsoleteSecurityPolicies` names them, a certificate issued by a CA is accepted only with a current revocation list of every CA in its chain, on both sides, and a server enforces the RolePermissions of its nodes under every access controller. Since v1.45.0 certificate requests, private keys and inline credentials (a broker password in a PubSub configuration, for example) are sent only over an encrypted channel. Since v1.53.0 both sides also check what a certificate may be used for (Part 6 §6.2.2), so a test certificate made with a bare `openssl req -x509`, which is a CA certificate, can be refused with `Bad_CertificateUseNotAllowed`: use the commands [below](#security-in-practice). Read the [upgrading guide](https://github.com/otfabric/go-opcua/blob/main/docs/upgrading.md) before moving across these versions.
 </Aside>
 
 <Tabs>
@@ -157,7 +157,7 @@ Later releases tightened this further. Since v1.43.0 the obsolete policies Basic
   </TabItem>
 </Tabs>
 
-Policies can be named by short name or full URI (`http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256`). `opcua.SelectEndpoint` skips policies the library does not implement and secured endpoints whose policy does not fit the certificate's key type; with an empty certificate only unsecured endpoints remain. `SelectEndpoint` prefers `opc.tcp` endpoints; `SelectEndpointForTransport` picks among the endpoints of one transport profile. The TLS certificate of an `opc.wss` or `opc.https` server is checked against `TLSConfig` and the host name, separately from its application certificate. Over HTTPS there is no SecureChannel: the policy only signs the session, and a Publish is a long poll. The UA JSON mappings share the `opc.wss` and `opc.https` URLs with UA Binary, so the client uses them only when `opcua.TransportProfile` says so, which `SecurityFromEndpoint` sets from a JSON endpoint. wss-uajson is always security mode None, because a WebSocket cannot name a policy. UA-.NETStandard 2.0.1 takes JSON over HTTPS only as `application/opcua+uajson`: add `opcua.HTTPSJSONContentType(uasc.HTTPSJSONContentTypeLegacy)` for it. With reverse connect, create the client with `""` to accept whatever endpoint URL the server announces. `GetEndpoints`, `FindServers` and `FindServersOnNetwork` accept the same `ReverseConnect` option.
+Policies can be named by short name or full URI (`http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256`). `opcua.SelectEndpoint` skips policies the library does not implement and secured endpoints whose policy does not fit the certificate's key type; with an empty certificate only unsecured endpoints remain. `SelectEndpoint` prefers `opc.tcp` endpoints; `SelectEndpointForTransport` picks among the endpoints of one transport profile. The TLS certificate of an `opc.wss` or `opc.https` server is checked against `TLSConfig` and the host name, separately from its application certificate. Over HTTPS there is no SecureChannel: the policy only signs the session, and a Publish is a long poll. The UA JSON mappings share the `opc.wss` and `opc.https` URLs with UA Binary, so the client uses them only when `opcua.TransportProfile` says so, which `SecurityFromEndpoint` sets from a JSON endpoint. wss-uajson is always security mode None, because a WebSocket cannot name a policy. UA-.NETStandard (2.0.4 included) takes JSON over HTTPS only as `application/opcua+uajson`: add `opcua.HTTPSJSONContentType(uasc.HTTPSJSONContentTypeLegacy)` for it. With reverse connect, create the client with `""` to accept whatever endpoint URL the server announces. `GetEndpoints`, `FindServers` and `FindServersOnNetwork` accept the same `ReverseConnect` option.
 
 ## A complete client
 
@@ -226,7 +226,7 @@ func main() {
 
 ## Core operations
 
-**Read.** `ReadValue` and `ReadValues` read the Value attribute. `ReadMulti` reads many node/attribute pairs and chunks the requests (32 items per request by default, `ReadMultiWithChunkSize` to change it). `c.Node(id)` gives helpers such as `Value`, `DisplayName`, `BrowseName`, `NodeClass`, `AccessLevel` and `Summary` (all common attributes in one call). `ua.StandardNodeID("CurrentTime")` returns a NodeID for a well-known name.
+**Read.** `ReadValue` and `ReadValues` read the Value attribute. `ReadMulti` reads many node/attribute pairs and chunks the requests (32 items per request by default, `ReadMultiWithChunkSize` to change it). Every service keeps to the OperationLimits the server publishes: a larger request goes out as several. `c.Node(id)` gives helpers such as `Value`, `DisplayName`, `BrowseName`, `NodeClass`, `AccessLevel` and `Summary` (all common attributes in one call). `ua.StandardNodeID("CurrentTime")` returns a NodeID for a well-known name.
 
 ```go
 items := []opcua.ReadItem{
@@ -279,6 +279,8 @@ sub, notifs, err := c.NewSubscription().
 ```
 
 A server that cannot apply a filter rejects that item with a Bad status such as `BadFilterNotAllowed` or `BadMonitoredItemFilterUnsupported`; the other items are created. If the server closes the connection while creating a subscription or monitored items, the error wraps `io.EOF`. The `monitor` package (`monitor.NewNodeMonitor(c)`) offers channel and callback subscriptions by NodeID string.
+
+A consumer that does not keep up with its channel holds up only its own subscription. By default (`DeliveryBlock`) the client queues its notifications, suspends the publishing of that subscription on the server when the queue is nearly full and resumes when it has drained, so the client itself loses nothing; the server's own item queues can still overflow. `DeliveryQueue(1024, opcua.DeliveryDropOldest)` on the builder, or `DeliveryDropNewest`, keeps the subscription running and drops and counts notifications instead. `Subscription.DeliveryStats` and `WithDeliveryHandler` tell you what happened.
 
 **Methods and history.**
 
@@ -393,7 +395,7 @@ e, err := pc.Enroll(ctx, &gds.EnrollRequest{
 opts, err := e.ClientOptions() // certificate, key and trusted CAs for opcua.NewClient
 ```
 
-Requests work for every key type (RSA, NIST and Brainpool ECDSA, Ed25519, Ed448), and keys the GDS generates come as PEM or PFX. The pull model is verified against the Global Discovery Server of UA-.NETStandard.
+Requests work for every key type (RSA, NIST and Brainpool ECDSA, Ed25519, Ed448), and keys the GDS generates come as PEM or PFX. The pull model is verified against the Global Discovery Server of UA-.NETStandard. In a go-opcua GDS, `AutoApprove` approves renewals only, so an administrator approves the first request of each application (`GDS.ApproveRequest`), and FinishRequest must come from the client that made the request.
 
 ## Security in practice
 
@@ -407,6 +409,9 @@ Requests work for every key type (RSA, NIST and Brainpool ECDSA, Ed25519, Ed448)
         -keyout key.pem -out cert.pem \
         -days 365 -nodes \
         -subj "/CN=OPC-UA Test" \
+        -addext "basicConstraints=critical,CA:FALSE" \
+        -addext "keyUsage=critical,digitalSignature,nonRepudiation,keyEncipherment,dataEncipherment,keyCertSign" \
+        -addext "extendedKeyUsage=serverAuth,clientAuth" \
         -addext "subjectAltName=URI:urn:otfabric:opcua:client,DNS:localhost"
 
     # ECDSA P-256 (ECC_nistP256, ECC_nistP256_AesGcm, ECC_nistP256_ChaChaPoly)
@@ -414,11 +419,12 @@ Requests work for every key type (RSA, NIST and Brainpool ECDSA, Ed25519, Ed448)
         -keyout key.pem -out cert.pem \
         -days 365 -nodes \
         -subj "/CN=OPC-UA Test" \
-        -addext "keyUsage=digitalSignature,nonRepudiation" \
+        -addext "basicConstraints=critical,CA:FALSE" \
+        -addext "keyUsage=critical,digitalSignature,nonRepudiation,keyCertSign" \
         -addext "subjectAltName=URI:urn:otfabric:opcua:client,DNS:localhost"
     ```
 
-    Use `-newkey ed25519` for `ECC_curve25519`, `-newkey ed448` for `ECC_curve448`, and `ec_paramgen_curve:brainpoolP384r1` for both Brainpool policies. RSA keys need 2048 bits or more for every RSA policy; 4096 bits also works. Key files may be PKCS #1, PKCS #8 or SEC 1, PEM or DER. In production use certificates from your own CA and keep private keys at mode `0600`.
+    Use `-newkey ed25519` for `ECC_curve25519`, `-newkey ed448` for `ECC_curve448`, and `ec_paramgen_curve:brainpoolP384r1` for both Brainpool policies. The usages are those of an application certificate in Part 6 §6.2.2: `openssl req -x509` makes a CA certificate unless told otherwise, and a self-signed certificate needs `keyCertSign` although it is no CA. RSA keys need 2048 bits or more for every RSA policy; 4096 bits also works. Key files may be PKCS #1, PKCS #8 or SEC 1, PEM or DER. In production use certificates from your own CA and keep private keys at mode `0600`.
 
 2. **Trust the server.** Pass the server's CA (or self-signed certificate) with `TrustedCertificates`. It is the only trust list: the system CA pool is not used (Part 4 §6.1.3). The client checks the chain, validity period, key usage and, with `SecurityFromEndpoint`, the ApplicationUri. `InsecureSkipVerify()` disables all of this and is for development only.
 
@@ -478,7 +484,7 @@ func main() {
 }
 ```
 
-After changing a value, call `srv.ChangeNotification(nodeID)` so subscribers are sampled. `server.NewMapNamespace` is a simpler key/value namespace that notifies on `SetValue`. `RegisterMethod` adds method handlers, `ImportNodeSetXML` loads NodeSet2 models, `EmitBaseEvent` emits events, and `SetHistorian(server.NewHistorian())` enables HistoryRead (raw, modified, at-time and processed) and HistoryUpdate. `Node.SetMethodArguments` gives a method its InputArguments and OutputArguments, which the Call service then checks.
+After changing a value, call `srv.ChangeNotification(nodeID)`: the server samples a monitored item when a change is reported, and does not poll value functions. `server.NewMapNamespace` is a simpler key/value namespace that notifies on `SetValue`. `RegisterMethod` adds method handlers, `ImportNodeSetXML` loads NodeSet2 models, `EmitBaseEvent` emits events, and `SetHistorian(server.NewHistorian())` enables HistoryRead (raw, modified, at-time and processed) and HistoryUpdate. `Node.SetMethodArguments` gives a method its InputArguments and OutputArguments, which the Call service then checks.
 
 **More of the server.**
 
@@ -494,13 +500,24 @@ After changing a value, call `srv.ChangeNotification(nodeID)` so subscribers are
 - **Persistence:** `server/pushstore` keeps pushed certificates and trust lists, `WithPubSubStore` the PubSub configuration and `WithRoleSetStore` the RoleSet, each in one atomic write per change, restored at the next start. `WithDurableSubscriptions` serves SetSubscriptionDurable.
 - **OPC UA FX:** `uafx/fxserver` adds the UAFX model to a server, serves EstablishConnections and CloseConnections and runs a ConnectionManager. See [OPC UA FX](/docs/protocols/opc-ua/uafx/).
 
-For a secured server, add `server.Certificate` and `server.PrivateKey` (RSA), `server.ApplicationIdentity(cert, key)` once per ECC key type, and `EnableSecurity` per policy and mode. `WithClientCertificateTrustList(caDER...)` rejects untrusted client certificates at OpenSecureChannel with `BadCertificateUntrusted`. `WithUsernameValidator` and `WithX509UserValidator` check user tokens during ActivateSession, and `WithAccessController` decides each read, write, browse and call, and can be implemented outside the package (it receives a read-only `*server.Session` with the identity and roles). The `DefaultAccessController` allows what the RolePermissions of a node allow, which every controller enforces since v1.43.0, and `RBACAccessController` checks roles on top. `server.WithDefaultCertificate` creates and keeps an application certificate when you have none. `AllowUsernameOnNone()` exists for test deployments only. ActivateSession accepts only the user token types an endpoint of the client's channel offers (else `Bad_IdentityTokenRejected`), and a rejected ActivateSession leaves the session's identity as it was.
+For a secured server, add `server.Certificate` and `server.PrivateKey` (RSA), `server.ApplicationIdentity(cert, key)` once per ECC key type, and `EnableSecurity` per policy and mode. `WithClientCertificateTrustList(caDER...)` names the client certificates, or their CAs, the server trusts, and `WithClientTrustList` a whole trust list with revocation lists; any other client is refused at OpenSecureChannel. Without either, no client gets a secured channel. `WithUsernameValidator` and `WithX509UserValidator` check user tokens during ActivateSession, and `WithAccessController` decides each read, write, browse and call, and can be implemented outside the package (it receives a read-only `*server.Session` with the identity and roles). The `DefaultAccessController` allows what the RolePermissions of a node allow, which every controller enforces since v1.43.0, and `RBACAccessController` checks roles on top. `server.WithDefaultCertificate` creates and keeps an application certificate when you have none. `AllowUsernameOnNone()` exists for test deployments only. ActivateSession accepts only the user token types an endpoint of the client's channel offers (else `Bad_IdentityTokenRejected`), and a rejected ActivateSession leaves the session's identity as it was.
 
 **Profiles.** Every mandatory ConformanceUnit of the Micro Embedded Device 2025 Server Profile (30) and of the Standard UA Client 2025 Profile (48) is evidenced by tests or interop results, and a server lists that Profile in its ServerProfileArray when its configuration keeps them. This is evidence, not certification: no OPC Foundation certification has been attempted.
 
-**Limits and write access.** A server bounds what clients can hold, so one client cannot exhaust it. `WithMaxSessions` (default 100), `WithMaxSubscriptions` (default 1024 for all sessions) and `WithMaxSubscriptionsPerSession` (default 64) bound sessions and subscriptions; past them CreateSession and CreateSubscription answer `Bad_TooManySessions` and `Bad_TooManySubscriptions`. A request carries at most 32 operations by default (`WithOperationLimits`), published as the OperationLimits of the ServerCapabilities. The server keeps at most 1000 connections (`WithMaxConnections`), about 3 GiB of queued notifications (`WithMaxQueuedBytes`) and about 1 GiB of decoded requests in flight, revises subscription lifetimes to at most one hour, and paces the asymmetric cryptography of clients that have not authenticated yet (`WithHandshakeRate`, 200 a second after a burst of 2400). Node management (`EnableNodeManagement`) and Query (`WithQuery`) are served only when enabled. The Write service enforces a node's WriteMask for every attribute other than Value: nodes built with the Go API have none, so clients can write only their Value until you set `ua.AttributeIDWriteMask` on the node. NodeSet2 imports keep their WriteMask. Both sides keep to the message size and chunk count the peer announced.
+**Limits and write access.** A server bounds what clients can hold, so one client cannot exhaust it. Most limits also have a share for each *source*, an IPv4 address or an IPv6 /64, so one host cannot use up what all clients need. Clients behind one NAT or gateway share a source: raise the share for them.
 
-**Observing clients.** `server.WithSessionObserver` reports connections, activated and closed sessions, and refused requests (an untrusted certificate, a wrong password, a token type no endpoint offers) with the client's address, security and identity; embed `server.BaseSessionObserver` for no-op defaults. With `WithAuditing(true)` the server raises the Part 4 security audit events for secure channels, sessions and refused certificates; the identity token in them carries no password. `Session.Identity()` no longer holds the password of a user name token.
+| Limit (default) | In all | Per source | Per session |
+|---|---|---|---|
+| Connections | 1000 | 125 (`WithMaxConnectionsPerSource`) | |
+| Sessions | 100 | 12 (`WithMaxSessionsPerSource`) | |
+| Subscriptions | 1024 | 256 (`WithMaxSubscriptionsPerSource`) | 64 |
+| Monitored items | 100,000 | 25,000 (`WithMaxMonitoredItemsPerSource`) | 20,000, and 10,000 per subscription |
+| Memory of subscriptions | 3 GiB | 768 MiB (`WithMaxQueuedBytesPerSource`) | |
+| Memory of continuation points | 128 MiB | 32 MiB (`WithMaxContinuationPointBytesPerSource`) | 16 MiB each for Browse and Query |
+
+Past a limit the service answers `Bad_TooManySessions`, `Bad_TooManySubscriptions` and so on. A request carries at most 32 operations by default (`WithOperationLimits`), published as the OperationLimits of the ServerCapabilities; the requests in flight take at most 1 GiB, subscription lifetimes are revised to at most one hour, and asymmetric cryptography is paced to 200 operations a second (`WithHandshakeRate`). `Server.ResourceUsage` and `ResourceMetrics` report use and refusals, and the [capacities table](https://github.com/otfabric/go-opcua/blob/main/docs/server-guide.md#capacities) of the server guide lists every limit with its option. Node management (`EnableNodeManagement`) and Query (`WithQuery`) are served only when enabled. The Write service enforces a node's WriteMask for every attribute other than Value: nodes built with the Go API have none, so clients can write only their Value until you set `ua.AttributeIDWriteMask` on the node. NodeSet2 imports keep their WriteMask. Both sides keep to the message size and chunk count the peer announced.
+
+**Observing clients.** `server.WithSessionObserver` reports connections, activated and closed sessions, and refused requests (an untrusted certificate, a wrong password, a token type no endpoint offers) with the client's address, security and identity; embed `server.BaseSessionObserver` for no-op defaults. `WithSecurityObserver`, on the server, the client and the PubSub runtime, delivers security events for a SIEM: refused certificates, channels and sessions, and for PubSub the messages dropped for a bad signature, an unknown key or a replay. With `WithAuditing(true)` the server raises the Part 4 security audit events for secure channels, sessions and refused certificates; the identity token in them carries no password. `Session.Identity()` no longer holds the password of a user name token.
 
 ## Errors
 
@@ -522,12 +539,13 @@ Do not treat a Bad item status as a reason to reconnect.
 
 - Every call takes a `context.Context` for cancellation and deadlines. `DialTimeout` bounds the TCP and HEL/ACK handshake (default 10 s) and, with reverse connect, the wait for the server. `RequestTimeout` sets a per-request timeout.
 - `WithRetryPolicy` attaches a `RetryPolicy`: `NoRetry()`, `ExponentialBackoff(base, maxDelay, maxAttempts)` or `NewExponentialBackoff(cfg)`, where `RetryOnTimeout` defaults to false.
+- **A request that changes something is not sent twice.** When the connection is lost or a request times out after it was sent, the client cannot know whether the server carried it out. Since v1.98.0 a Write, Call, HistoryUpdate or AddNodes then fails with an error that matches `errors.ErrOutcomeUnknown`, with or without a retry policy: read the value back before writing it again. Reads are still retried. `RetryUnknownOutcome(true)` restores the old behaviour, for requests that may safely run more than once.
 - `AutoReconnect` is on by default. After a connection loss the client reopens the channel, restores or recreates the session and, per subscription, tries TransferSubscriptions, then Republish, then recreation. `WithSubscriptionRecoveryHandler` reports `transferred`, `republished`, `recreated`, `partially_recovered` or `unrecoverable_gap`.
-- One connected `*Client` is safe for concurrent ordinary service calls. Notification, connection-state and recovery callbacks run on library goroutines and must not block.
+- One connected `*Client` is safe for concurrent ordinary service calls. Connection-state, recovery and server-state handlers run in order on a goroutine the client never waits for, except that `Connect` and `Close` wait up to 10 s for the handler to see the state they leave; a slow handler misses events, and the latest state wins.
 
 ## Logging and metrics
 
-The library is silent by default. `opcua.WithLogger(*slog.Logger)` and `server.SetLogger(...)` turn logging on; `nil` restores silence. `opcua.WithMetrics` takes a `ClientMetrics` with `OnRequest`, `OnResponse`, `OnError` and `OnTimeout` callbacks per service name; the server has `ServerMetrics` via `server.WithMetrics`. Callbacks run on the request path and must not block.
+The library is silent by default. `opcua.WithLogger(*slog.Logger)` and `server.SetLogger(...)` turn logging on; `nil` restores silence. `opcua.WithMetrics` takes a `ClientMetrics` with `OnRequest`, `OnResponse`, `OnError` and `OnTimeout` callbacks per service name; the server has `ServerMetrics` via `server.WithMetrics`. The client calls its metrics on the goroutine that sends the request, so they must not block; the server calls its own after the fact, in order, and drops and counts calls when 4096 wait.
 
 ## Limitations
 

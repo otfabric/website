@@ -793,16 +793,16 @@
    "license": "MPL-2.0",
    "url": "https://github.com/open62541/open62541",
    "repo": "open62541/open62541",
-   "stars": 3252,
-   "forks": 1470,
+   "stars": 3316,
+   "forks": 1508,
    "repoCreated": "2013-12-20",
    "historySince": "2013",
-   "lastCommit": "2026-11-07",
+   "lastCommit": "2027-01-02",
    "release": {
-    "version": "v1.5.10",
-    "date": "2026-10-30",
+    "version": "v1.5.11",
+    "date": "2026-12-11",
     "source": "GitHub release",
-    "url": "https://github.com/open62541/open62541/releases/tag/v1.5.10"
+    "url": "https://github.com/open62541/open62541/releases/tag/v1.5.11"
    },
    "roles": [
     "client",
@@ -819,7 +819,7 @@
    "sources": [
     "https://github.com/open62541/open62541"
    ],
-   "verified": "2026-10-18"
+   "verified": "2027-01-02"
   },
   {
    "id": "ua-netstandard",
@@ -832,16 +832,16 @@
    "license": "OPC Foundation MIT",
    "url": "https://github.com/OPCFoundation/UA-.NETStandard",
    "repo": "OPCFoundation/UA-.NETStandard",
-   "stars": 2414,
-   "forks": 1059,
+   "stars": 2463,
+   "forks": 1065,
    "repoCreated": "2016-02-12",
    "historySince": "2016",
-   "lastCommit": "2026-11-07",
+   "lastCommit": "2026-12-31",
    "release": {
-    "version": "2.0.2",
-    "date": "2026-11-11",
-    "source": "NuGet",
-    "url": "https://www.nuget.org/packages/OPCFoundation.NetStandard.Opc.Ua"
+    "version": "2.0.4",
+    "date": "2026-12-14",
+    "source": "GitHub release",
+    "url": "https://github.com/OPCFoundation/UA-.NETStandard/releases/tag/2.0.4"
    },
    "roles": [
     "client",
@@ -859,8 +859,7 @@
    "sources": [
     "https://github.com/OPCFoundation/UA-.NETStandard"
    ],
-   "verified": "2026-12-03",
-   "starsAsOf": "2026-10-18"
+   "verified": "2027-01-02"
   },
   {
    "id": "node-opcua",
@@ -873,14 +872,14 @@
    "license": "MIT",
    "url": "https://github.com/node-opcua/node-opcua",
    "repo": "node-opcua/node-opcua",
-   "stars": 1664,
-   "forks": 517,
+   "stars": 1688,
+   "forks": 518,
    "repoCreated": "2014-01-22",
    "historySince": "2014",
-   "lastCommit": "2026-11-06",
+   "lastCommit": "2027-01-02",
    "release": {
-    "version": "2.189.0",
-    "date": "2026-11-29",
+    "version": "2.199.4",
+    "date": "2027-01-02",
     "source": "npm",
     "url": "https://www.npmjs.com/package/node-opcua"
    },
@@ -899,8 +898,7 @@
    "sources": [
     "https://github.com/node-opcua/node-opcua"
    ],
-   "verified": "2026-12-03",
-   "starsAsOf": "2026-10-25"
+   "verified": "2027-01-02"
   },
   {
    "id": "opcua-asyncio",
@@ -913,14 +911,14 @@
    "license": "LGPL-3.0",
    "url": "https://github.com/FreeOpcUa/opcua-asyncio",
    "repo": "FreeOpcUa/opcua-asyncio",
-   "stars": 1499,
-   "forks": 458,
+   "stars": 1541,
+   "forks": 502,
    "repoCreated": "2018-08-02",
    "historySince": "2015",
-   "lastCommit": "2026-11-03",
+   "lastCommit": "2027-01-01",
    "release": {
-    "version": "2.1.0",
-    "date": "2026-10-06",
+    "version": "3.0.1",
+    "date": "2026-12-23",
     "source": "PyPI",
     "url": "https://pypi.org/project/asyncua/"
    },
@@ -939,8 +937,7 @@
    "sources": [
     "https://github.com/FreeOpcUa/opcua-asyncio"
    ],
-   "verified": "2026-11-07",
-   "starsAsOf": "2026-10-18"
+   "verified": "2027-01-02"
   },
   {
    "id": "o6-python-agpl",
@@ -959,12 +956,12 @@
    "forks": 1,
    "repoCreated": "2026-04-23",
    "historySince": "2026",
-   "lastCommit": "2026-11-26",
+   "lastCommit": "2026-12-09",
    "release": {
-    "version": "v3.1.1",
-    "date": "2026-11-26",
+    "version": "v3.1.2",
+    "date": "2026-12-09",
     "source": "Git tag",
-    "url": "https://github.com/o6-automation/o6-python-agpl/releases/tag/v3.1.1"
+    "url": "https://github.com/o6-automation/o6-python-agpl/releases/tag/v3.1.2"
    },
    "roles": [
     "client",
@@ -987,7 +984,7 @@
     "https://pypi.org/project/o6/",
     "https://github.com/otfabric/opcua-interop/tree/main/adapters/o6-python"
    ],
-   "verified": "2026-12-07",
+   "verified": "2027-01-02",
    "interop": "opcua-interop"
   },
   {
@@ -1037,21 +1034,16 @@
    "license": "EPL-2.0",
    "url": "https://github.com/eclipse-milo/milo",
    "repo": "eclipse-milo/milo",
-   "stars": 1392,
-   "forks": 477,
+   "stars": 1399,
+   "forks": 484,
    "repoCreated": "2016-05-06",
    "historySince": "2016",
-   "lastCommit": "2026-11-04",
+   "lastCommit": "2027-01-01",
    "release": {
-    "version": "v1.1.8",
-    "date": "2026-10-06",
+    "version": "v1.2.1",
+    "date": "2026-12-30",
     "source": "GitHub release",
-    "url": "https://github.com/eclipse-milo/milo/releases/tag/v1.1.8"
-   },
-   "prerelease": {
-    "version": "1.2.0-RC1",
-    "date": "2026-10-12",
-    "source": "Maven Central"
+    "url": "https://github.com/eclipse-milo/milo/releases/tag/v1.2.1"
    },
    "roles": [
     "client",
@@ -1067,8 +1059,7 @@
    "sources": [
     "https://github.com/eclipse-milo/milo"
    ],
-   "verified": "2026-11-07",
-   "starsAsOf": "2026-10-18"
+   "verified": "2027-01-02"
   },
   {
    "id": "async-opcua",
@@ -1081,14 +1072,14 @@
    "license": "MPL-2.0",
    "url": "https://github.com/FreeOpcUa/async-opcua",
    "repo": "FreeOpcUa/async-opcua",
-   "stars": 163,
-   "forks": 52,
+   "stars": 176,
+   "forks": 78,
    "repoCreated": "2024-12-18",
    "historySince": "2017",
-   "lastCommit": "2026-10-30",
+   "lastCommit": "2026-12-23",
    "release": {
-    "version": "0.19.0",
-    "date": "2026-07-18",
+    "version": "0.20.1",
+    "date": "2026-12-21",
     "source": "crates.io",
     "url": "https://crates.io/crates/async-opcua"
    },
@@ -1107,8 +1098,7 @@
    "sources": [
     "https://github.com/FreeOpcUa/async-opcua"
    ],
-   "verified": "2026-11-07",
-   "starsAsOf": "2026-10-18"
+   "verified": "2027-01-02"
   },
   {
    "id": "locka99-opcua",
@@ -1186,6 +1176,47 @@
    "starsAsOf": "2026-10-18"
   },
   {
+   "id": "awcullen-opcua",
+   "name": "awcullen/opcua",
+   "protocol": "opc-ua",
+   "type": "independent",
+   "languages": [
+    "Go"
+   ],
+   "license": "MIT",
+   "url": "https://github.com/awcullen/opcua",
+   "repo": "awcullen/opcua",
+   "stars": 119,
+   "forks": 34,
+   "repoCreated": "2020-07-10",
+   "historySince": "2020",
+   "lastCommit": "2026-12-31",
+   "release": {
+    "version": "v1.5.0",
+    "date": "2026-12-29",
+    "source": "GitHub release",
+    "url": "https://github.com/awcullen/opcua/releases/tag/v1.5.0"
+   },
+   "roles": [
+    "client",
+    "server"
+   ],
+   "capabilities": [
+    "Binary TCP",
+    "Security",
+    "Historical Access"
+   ],
+   "interop": "opcua-interop",
+   "maintenance": "active",
+   "package": "https://pkg.go.dev/github.com/awcullen/opcua",
+   "notes": "A Go stack with code of its own, not a fork of gopcua/opcua. Interop tested in opcua-interop since v0.28.0.",
+   "sources": [
+    "https://github.com/awcullen/opcua",
+    "https://github.com/otfabric/opcua-interop/tree/main/adapters/awcullen"
+   ],
+   "verified": "2027-01-02"
+  },
+  {
    "id": "otfabric-go-opcua",
    "name": "go-opcua",
    "protocol": "opc-ua",
@@ -1196,15 +1227,15 @@
    "license": "MIT",
    "url": "https://github.com/otfabric/go-opcua",
    "repo": "otfabric/go-opcua",
-   "stars": 0,
+   "stars": 7,
    "repoCreated": "2026-03-10",
    "historySince": "2026",
-   "lastCommit": "2026-12-06",
+   "lastCommit": "2027-01-02",
    "release": {
-    "version": "v1.54.2",
-    "date": "2026-12-04",
+    "version": "v1.98.0",
+    "date": "2027-01-01",
     "source": "Go module proxy",
-    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.54.2.info"
+    "url": "https://proxy.golang.org/github.com/otfabric/go-opcua/@v/v1.98.0.info"
    },
    "roles": [
     "client",
@@ -1226,9 +1257,9 @@
    "sources": [
     "https://github.com/otfabric/go-opcua"
    ],
-   "verified": "2026-12-07",
-   "starsAsOf": "2026-11-05",
-   "notes": "Client, server, PubSub and OPC UA FX in one pure Go module, maintained by OT Fabric."
+   "verified": "2027-01-02",
+   "notes": "Client, server, PubSub and OPC UA FX in one pure Go module, maintained by OT Fabric.",
+   "forks": 3
   },
   {
    "id": "unified-automation",
